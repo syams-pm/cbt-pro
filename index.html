@@ -666,7 +666,7 @@
       border-color: var(--primary);
       background: var(--primary-light);
     }
-    .q-image-preview {
+    .editor-opt-row .opt-text-input { min-height:58px; resize:vertical; }\n    .q-image-preview {
       max-width: 100%;
       max-height: 340px;
       border-radius: 8px;
@@ -718,6 +718,7 @@
         margin: 0;
       }
       body.printing-custom-area .card { border: none !important; padding: 0 !important; }
+      .final-grade-print { font-weight:800 !important; color:#000 !important; }
     }
   </style>
 </head>
@@ -1318,6 +1319,7 @@
                     <th>Durasi & Soal</th>
                     <th>Token</th>
                     <th>KKM & Publikasi</th>
+                    <th>Link Ujian Manual</th>
                     <th>Status</th>
                     <th style="width:190px;">Aksi</th>
                   </tr>
@@ -1336,6 +1338,7 @@
               <p>Rekapitulasi nilai peserta, statistik ketuntasan kelas, rincian jawaban per siswa, serta ekspor Excel dan Cetak PDF.</p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button class="btn btn-danger" onclick="handleClearExamReports()"><i class="fa-solid fa-trash"></i> Bersihkan Laporan</button>
               <button class="btn btn-primary" onclick="openAllEssayAnswersModal()">
                 <i class="fa-solid fa-file-pen"></i> Lihat Jawaban Essay Siswa
               </button>
@@ -1542,9 +1545,10 @@
               <h1>Monitoring Ujian, Deteksi Kecurangan & Reset Login</h1>
               <p>Pantau peserta yang berpindah tab/keluar browser secara real-time dan lakukan reset login jika peserta terkunci.</p>
             </div>
-            <button class="btn btn-primary" onclick="loadMonitoringData()">
-              <i class="fa-solid fa-arrows-rotate"></i> Muat Ulang Monitoring
-            </button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-warning" onclick="handleClearLoginHistory()"><i class="fa-solid fa-trash"></i> Bersihkan Riwayat Login</button>
+              <button class="btn btn-primary" onclick="loadMonitoringData()"><i class="fa-solid fa-arrows-rotate"></i> Muat Ulang Monitoring</button>
+            </div>
           </div>
           <div class="card">
             <div class="toolbar-filter">
@@ -1591,6 +1595,15 @@
                   <option value="">-- Semua Kelas --</option>
                 </select>
               </div>
+              <div class="form-group">
+                <label>Pilih Ujian (untuk menampilkan link manual)</label>
+                <select id="printCardExamSelect" class="form-control">
+                  <option value="">-- Tanpa link ujian --</option>
+                </select>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;margin:8px 0 12px;font-size:12.5px;">
+                <input type="checkbox" id="resetCardPasswords" checked> Buat ulang password seluruh siswa di kelas terpilih sebelum mencetak
+              </label>
               <button class="btn btn-primary btn-block" onclick="generateExamCardsPreview()">
                 <i class="fa-solid fa-eye"></i> Tampilkan Preview Kartu Peserta
               </button>
@@ -1760,7 +1773,7 @@
           <div><span style="display:inline-block; width:12px; height:12px; background:#fff; border:2px solid #cbd5e1; border-radius:3px; margin-right:6px;"></span> Putih: Belum Dijawab</div>
         </div>
 
-        <button class="btn btn-success btn-block" style="padding:12px; font-weight:800; margin-top:10px;" onclick="confirmFinishExam()">
+        <button id="btnRunnerFinishExam" class="btn btn-success btn-block" style="padding:12px; font-weight:800; margin-top:10px;" onclick="confirmFinishExam()">
           <i class="fa-solid fa-paper-plane"></i> Selesai & Kumpulkan Ujian
         </button>
       </aside>
@@ -1857,18 +1870,19 @@
      */
     function formatRichText(str) {
       if (!str) return '';
-      let escaped = escapeHtml(str);
-      // Izinkan tag pemformatan dasar tebal, miring, garis bawah, dan daftar
-      escaped = escaped
-        .replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/gi, '<b>$1</b>')
-        .replace(/&lt;strong&gt;(.*?)&lt;\/strong&gt;/gi, '<strong>$1</strong>')
-        .replace(/&lt;i&gt;(.*?)&lt;\/i&gt;/gi, '<i>$1</i>')
-        .replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/gi, '<u>$1</u>')
-        .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
-        .replace(/&lt;ul&gt;([\s\S]*?)&lt;\/ul&gt;/gi, '<ul style="padding-left:20px;">$1</ul>')
-        .replace(/&lt;ol&gt;([\s\S]*?)&lt;\/ol&gt;/gi, '<ol style="padding-left:20px;">$1</ol>')
-        .replace(/&lt;li&gt;([\s\S]*?)&lt;\/li&gt;/gi, '<li>$1</li>');
-      return escaped;
+      let out = escapeHtml(String(str));
+      out = out.replace(/&lt;br\s*\/??&gt;/gi, '<br>')
+        .replace(/&lt;(\/?)b&gt;/gi, '<$1b>')
+        .replace(/&lt;(\/?)i&gt;/gi, '<$1i>')
+        .replace(/&lt;(\/?)u&gt;/gi, '<$1u>')
+        .replace(/&lt;(\/?)ul&gt;/gi, '<$1ul>')
+        .replace(/&lt;(\/?)ol&gt;/gi, '<$1ol>')
+        .replace(/&lt;(\/?)li&gt;/gi, '<$1li>');
+      out = out.replace(/&lt;div style=&quot;text-align:(left|center|right)&quot;&gt;/gi, '<div style="text-align:$1">')
+        .replace(/&lt;\/div&gt;/gi, '</div>');
+      out = out.replace(/&lt;img src=&quot;(https:\/\/.*?)&quot; alt=&quot;([^&]*?)&quot; style=&quot;max-width:100%;height:auto;&quot;&gt;/gi,
+        '<img src="$1" alt="$2" style="max-width:100%;height:auto;">');
+      return out.replace(/\n/g, '<br>');
     }
 
     /* ================= KONFIGURASI SUPABASE (WAJIB DIISI) ================= */
@@ -2287,7 +2301,18 @@
         document.getElementById('studentDashboardView').classList.add('hidden');
         document.getElementById('examRunnerView').classList.add('hidden');
         document.getElementById('teacherAppView').classList.remove('hidden');
-        document.getElementById('topbarTeacherName').innerHTML = `<i class="fa-solid fa-user-tie"></i> ${escapeHtml(STATE.session.FullName)}`;
+        const isAdmin = STATE.session.IsAdmin !== false;
+        const roleLabel = isAdmin ? 'Administrator' : 'Guru Mapel';
+        document.getElementById('topbarTeacherName').innerHTML = `<i class="fa-solid fa-user-tie"></i> ${escapeHtml(STATE.session.FullName)} (${roleLabel})`;
+        const adminOnlyTabs = ['tabSettings', 'tabTeachers', 'tabSubjects', 'tabClasses', 'tabStudents', 'tabPrintAdmin'];
+        document.querySelectorAll('.sidebar-nav .nav-btn').forEach(btn => {
+          const t = btn.getAttribute('data-tab');
+          btn.classList.toggle('hidden', !isAdmin && adminOnlyTabs.includes(t));
+        });
+        document.querySelectorAll('.sidebar-nav .nav-section-label').forEach(lbl => {
+          if (lbl.textContent.trim() === 'Data Master') lbl.classList.toggle('hidden', !isAdmin);
+        });
+        switchTeacherTab('tabDashboard');
         refreshTeacherData();
       } else {
         document.getElementById('teacherAppView').classList.add('hidden');
@@ -2390,6 +2415,8 @@
 
       const cardCls = document.getElementById('printCardClassSelect');
       if (cardCls) cardCls.innerHTML = clsFilter.innerHTML;
+      const cardExam = document.getElementById('printCardExamSelect');
+      if (cardExam) cardExam.innerHTML = '<option value="">-- Tanpa link ujian --</option>' + (STATE.master.exams || []).map(e => `<option value="${e.ExamID}">${escapeHtml(e.ExamTitle)}</option>`).join('');
 
       const attCls = document.getElementById('printAttClassSelect');
       if (attCls) attCls.innerHTML = clsFilter.innerHTML;
@@ -2853,6 +2880,7 @@
           <td><span class="badge badge-green">${b.QuestionCount || 0} Soal</span></td>
           <td>
             <button class="btn btn-primary btn-sm" onclick="openQuestionsOfBank('${b.BankID}')" title="Kelola Soal"><i class="fa-solid fa-list-check"></i> Soal</button>
+            <button class="btn btn-success btn-sm" onclick="launchTeacherExamPreview('BANK', '${b.BankID}')" title="Preview Tampilan Ujian Siswa"><i class="fa-solid fa-eye"></i> Preview</button>
             <button class="btn btn-outline btn-sm" onclick="openBankModal('${b.BankID}')"><i class="fa-solid fa-pen"></i></button>
             <button class="btn btn-danger btn-sm" onclick="confirmDeleteBank('${b.BankID}', '${escapeHtml(b.BankTitle)}')"><i class="fa-solid fa-trash"></i></button>
           </td>
@@ -2981,7 +3009,7 @@
             </td>
             <td><span class="badge badge-green">${escapeHtml(keyDisplay)}</span></td>
             <td>
-              <div>Bobot: <strong>${q.Weight}</strong></div>
+              <div>Skor Maksimal: <strong>${q.Weight}</strong></div>
               <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(q.Difficulty)}</div>
             </td>
             <td>
@@ -3003,6 +3031,34 @@
       const text = el.value;
       const selected = text.substring(start, end) || 'teks';
       el.value = text.substring(0, start) + openTag + selected + closeTag + text.substring(end);
+      el.focus();
+      updateRealtimeQuestionPreview();
+    }
+
+    function insertAlignmentTag(targetId, align) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      const start = el.selectionStart, end = el.selectionEnd, value = el.value;
+      const selected = value.substring(start, end) || 'teks';
+      const wrapped = `<div style="text-align:${align}">${selected}</div>`;
+      el.value = value.substring(0, start) + wrapped + value.substring(end);
+      el.focus();
+      updateRealtimeQuestionPreview();
+    }
+
+    function insertQuestionImageInline() {
+      const raw = prompt('Masukkan URL gambar atau path Supabase Storage (https://...):');
+      if (!raw) return;
+      const src = raw.trim();
+      if (!/^https:\/\//i.test(src)) {
+        showToast('Gunakan URL HTTPS publik dari Supabase Storage untuk gambar inline.', 'warning');
+        return;
+      }
+      const safe = src.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const el = document.getElementById('mdlQText');
+      const tag = `<img src="${safe}" alt="Gambar soal" style="max-width:100%;height:auto;">`;
+      const pos = el.selectionStart;
+      el.value = el.value.substring(0, pos) + tag + el.value.substring(el.selectionEnd);
       el.focus();
       updateRealtimeQuestionPreview();
     }
@@ -3060,7 +3116,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Bobot Nilai Soal *</label>
+            <label>Skor Maksimal Soal *</label>
             <input type="number" step="0.5" min="0.5" id="mdlQWeight" class="form-control" value="${q.Weight || 1}">
           </div>
         </div>
@@ -3080,12 +3136,16 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="insertFormatTag('mdlQText','<b>','</b>')"><b>B</b></button>
               <button type="button" class="btn btn-outline btn-sm" onclick="insertFormatTag('mdlQText','<i>','</i>')"><i>I</i></button>
               <button type="button" class="btn btn-outline btn-sm" onclick="insertFormatTag('mdlQText','<ul><li>','</li></ul>')"><i class="fa-solid fa-list-ul"></i> List</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="insertAlignmentTag('mdlQText','left')" title="Rata kiri"><i class="fa-solid fa-align-left"></i></button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="insertAlignmentTag('mdlQText','center')" title="Rata tengah"><i class="fa-solid fa-align-center"></i></button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="insertAlignmentTag('mdlQText','right')" title="Rata kanan"><i class="fa-solid fa-align-right"></i></button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="insertQuestionImageInline()" title="Sisipkan gambar di dalam teks soal"><i class="fa-regular fa-image"></i> Gambar</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="insertFormatTag('mdlQText','\\(\\frac{','}{b}\\)')" title="Sisipkan Pecahan LaTeX">a/b</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="insertFormatTag('mdlQText','\\(','^{2}\\)')" title="Sisipkan Pangkat LaTeX">x&sup2;</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="insertFormatTag('mdlQText','\\(\\sqrt{','}\\)')" title="Sisipkan Akar LaTeX">&radic;x</button>
             </div>
           </div>
-          <textarea id="mdlQText" class="form-control" rows="4" oninput="updateRealtimeQuestionPreview()" placeholder="Tuliskan teks soal di sini... Mendukung rumus LaTeX seperti \(x^2 + \frac{1}{2}\)">${escapeHtml(q.QuestionText || '')}</textarea>
+          <textarea id="mdlQText" dir="auto" class="form-control" rows="4" oninput="updateRealtimeQuestionPreview()" placeholder="Tuliskan teks soal di sini... Mendukung rumus LaTeX seperti \(x^2 + \frac{1}{2}\)">${escapeHtml(q.QuestionText || '')}</textarea>
         </div>
 
         <div class="form-grid" style="align-items:end; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
@@ -3167,6 +3227,17 @@
         ];
       }
       renderEditorOptionsRows();
+    }
+
+    function wrapEditorOptionText(button, align) {
+      const area = button.closest('.editor-opt-row')?.querySelector('.opt-text-input');
+      if (!area) return;
+      const start = area.selectionStart, end = area.selectionEnd, value = area.value;
+      const selected = value.substring(start, end) || 'teks';
+      const tag = `<div style="text-align:${align}">${selected}</div>`;
+      area.value = value.substring(0, start) + tag + value.substring(end);
+      area.focus();
+      updateRealtimeQuestionPreview();
     }
 
     function syncEditorDOMToOptionsState() {
@@ -3276,7 +3347,12 @@
           <div class="editor-opt-row" style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px;">
             <div style="display:grid; grid-template-columns: 1fr 220px 40px; gap:10px; align-items:center;">
               <div>
-                <input type="text" class="form-control opt-text-input" oninput="updateRealtimeQuestionPreview()" value="${escapeHtml(o.OptionText || '')}" placeholder="${qType === 'MENJODOHKAN' ? 'Pernyataan Kolom Kiri #' + label : 'Teks Opsi / Pernyataan ' + label}">
+                <textarea rows="2" dir="auto" class="form-control opt-text-input" oninput="updateRealtimeQuestionPreview()" placeholder="${qType === 'MENJODOHKAN' ? 'Pernyataan Kolom Kiri #' + label : 'Teks Opsi / Pernyataan ' + label}">${escapeHtml(o.OptionText || '')}</textarea>
+                <div style="display:flex;gap:4px;margin-top:4px;">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="wrapEditorOptionText(this,'left')"><i class="fa-solid fa-align-left"></i></button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="wrapEditorOptionText(this,'center')"><i class="fa-solid fa-align-center"></i></button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="wrapEditorOptionText(this,'right')"><i class="fa-solid fa-align-right"></i></button>
+                </div>
               </div>
               <div>${keyControlHtml}</div>
               <button type="button" class="btn btn-danger btn-sm" onclick="removeEditorOptionRow(${idx})"><i class="fa-solid fa-xmark"></i></button>
@@ -3478,7 +3554,7 @@
             <td><strong>#${q.Number || (idx + 1)}</strong></td>
             <td>
               <span class="badge badge-blue">${escapeHtml(q.QuestionType)}</span>
-              <div style="font-size:11.5px; margin-top:4px;">Bobot: ${q.Weight} | ${escapeHtml(q.Difficulty)}</div>
+              <div style="font-size:11.5px; margin-top:4px;">Skor Maksimal: ${q.Weight} | ${escapeHtml(q.Difficulty)}</div>
             </td>
             <td style="max-width:300px;">
               <div>${formatRichText(q.QuestionText)}</div>
@@ -3664,7 +3740,7 @@
     function renderExamsTable() {
       const tbody = document.getElementById('examsTableBody');
       if (STATE.master.exams.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px;">Belum ada jadwal ujian.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px;">Belum ada jadwal ujian.</td></tr>';
         return;
       }
 
@@ -3692,9 +3768,13 @@
             <td style="font-size:12px;">
               <div>KKM: <strong>${ex.KKM || 75}</strong></div>
               <div>Nilai: ${String(ex.ShowScore).toUpperCase() === 'TRUE' ? 'Tampil' : 'Sembunyi'}</div>
+              <div>Anti-Curang: <strong>${(parseInt(ex.MaxCheatViolations, 10) || 0) > 0 ? 'Stop ' + ex.MaxCheatViolations + 'x' : 'Peringatan'}</strong></div>
+              ${(parseInt(ex.MinSubmitMinutes, 10) || 0) > 0 ? '<div>Min. Selesai: <strong>' + ex.MinSubmitMinutes + ' Menit</strong></div>' : ''}
             </td>
+            <td>${ex.ManualExamURL ? `<a href="${escapeHtml(ex.ManualExamURL)}" target="_blank" rel="noopener noreferrer">Buka link</a>` : '<span style="color:var(--text-muted);">-</span>'}</td>
             <td>${renderExamStatusBadge(ex.Status)}</td>
             <td>
+              <button class="btn btn-success btn-sm" onclick="launchTeacherExamPreview('EXAM', '${ex.ExamID}')" title="Preview Tampilan Siswa"><i class="fa-solid fa-eye"></i></button>
               <button class="btn btn-outline btn-sm" onclick="openExamModal('${ex.ExamID}')" title="Edit Ujian"><i class="fa-solid fa-pen"></i></button>
               <button class="btn btn-primary btn-sm" onclick="shortcutToExamAnalysis('${ex.ExamID}')" title="Analisis Butir Soal"><i class="fa-solid fa-chart-Simple"></i> Analisis</button>
               <button class="btn btn-danger btn-sm" onclick="confirmDeleteExam('${ex.ExamID}', '${escapeHtml(ex.ExamTitle)}')"><i class="fa-solid fa-trash"></i></button>
@@ -3732,6 +3812,8 @@
         RandomizeQuestions: 'TRUE',
         RandomizeOptions: 'TRUE',
         MaxAttempts: 1,
+        MaxCheatViolations: 0,
+        MinSubmitMinutes: 0,
         Token: Math.random().toString(36).substring(2, 8).toUpperCase(),
         ShowScore: 'TRUE',
         ShowDiscussion: 'FALSE',
@@ -3813,6 +3895,10 @@
             <input type="number" id="mdlExCount" class="form-control" value="${ex.QuestionCount || 20}" min="1">
           </div>
           <div class="form-group">
+            <label>Link Ujian Manual (Opsional)</label>
+            <input type="url" id="mdlExManualURL" class="form-control" value="${escapeHtml(ex.ManualExamURL || '')}" placeholder="https://...">
+          </div>
+          <div class="form-group">
             <label>Token Ujian (Kosongkan jika tanpa token)</label>
             <input type="text" id="mdlExToken" class="form-control" value="${escapeHtml(ex.Token || '')}">
           </div>
@@ -3823,6 +3909,14 @@
           <div class="form-group">
             <label>Standar KKM Ketuntasan</label>
             <input type="number" id="mdlExKKM" class="form-control" value="${ex.KKM || 75}" min="0" max="100">
+          </div>
+          <div class="form-group">
+            <label>Batas Maks. Kecurangan (0 = Hanya Peringatan)</label>
+            <input type="number" id="mdlExMaxCheat" class="form-control" value="${ex.MaxCheatViolations || 0}" min="0" max="50" title="Jika > 0, ujian otomatis dihentikan & dikumpulkan saat siswa mencapai batas pelanggaran pindah tab">
+          </div>
+          <div class="form-group">
+            <label>Waktu Minimal Selesai (Menit, 0 = Bebas)</label>
+            <input type="number" id="mdlExMinSubmit" class="form-control" value="${ex.MinSubmitMinutes || 0}" min="0" max="300" title="Jika > 0, tombol Selesai Ujian baru aktif setelah siswa mengerjakan selama menit ini">
           </div>
         </div>
 
@@ -3913,11 +4007,14 @@
         SelectedQuestionIDs: selectedManualQs,
         Token: document.getElementById('mdlExToken').value.trim(),
         MaxAttempts: parseInt(document.getElementById('mdlExAttempts').value, 10) || 1,
+        MaxCheatViolations: parseInt(document.getElementById('mdlExMaxCheat').value, 10) || 0,
+        MinSubmitMinutes: parseInt(document.getElementById('mdlExMinSubmit').value, 10) || 0,
         KKM: parseFloat(document.getElementById('mdlExKKM').value) || 75,
         RandomizeQuestions: document.getElementById('mdlExRandQ').checked,
         RandomizeOptions: document.getElementById('mdlExRandOpt').checked,
         ShowScore: document.getElementById('mdlExShowScore').checked,
-        ShowDiscussion: document.getElementById('mdlExShowDisc').checked
+        ShowDiscussion: document.getElementById('mdlExShowDisc').checked,
+        ManualExamURL: document.getElementById('mdlExManualURL').value.trim()
       };
 
       const res = await callBackend('saveExam', [STATE.token, payload], 'Menyimpan konfigurasi ujian & snapshot soal...');
@@ -3995,7 +4092,7 @@
           <td style="color:var(--danger); font-weight:700;">${r.WrongCount}</td>
           <td>${r.UnansweredCount}</td>
           <td>${r.TotalScoreObtained} / ${r.TotalMaxScore}</td>
-          <td><span class="badge badge-blue" style="font-size:13.5px;">${r.FinalGrade}</span></td>
+          <td><strong class="final-grade-print">${r.FinalGrade}</strong></td>
           <td>
             <span class="badge ${r.IsPassed === 'TUNTAS' ? 'badge-green' : 'badge-red'}">${escapeHtml(r.IsPassed)}</span>
           </td>
@@ -4204,7 +4301,8 @@
             <td>${formatRichText(d.QuestionText)}</td>
             <td style="${isEssay ? 'white-space:pre-wrap; min-width:220px; background:#fefce8;' : ''}"><strong>${escapeHtml(stuAnsStr)}</strong></td>
             <td>${isEssay ? '<span class="badge badge-yellow">Koreksi Manual</span>' : `<span class="badge badge-green">${escapeHtml(keyStr)}</span>`}</td>
-            <td>${isEssay ? '<span class="badge badge-gray">Manual</span>' : `<strong>${d.ScoreObtained} / ${d.MaxScore}</strong>`}</td>
+            <td>${isEssay ? '<span class="badge badge-gray">Manual</span>' : `<strong>${d.ScoreObtained}</strong>`}</td>
+            <td>${isEssay ? `<strong>${d.MaxScore}</strong>` : `<strong>${d.MaxScore}</strong>`}</td>
             <td style="font-size:12px;">${escapeHtml(d.Discussion)}</td>
           </tr>
         `;
@@ -4224,7 +4322,8 @@
                 <th>Pertanyaan</th>
                 <th>Jawaban Siswa</th>
                 <th>Kunci Jawaban</th>
-                <th>Skor</th>
+                <th>Skor Diperoleh</th>
+                <th>Skor Maksimal</th>
                 <th>Pembahasan</th>
               </tr>
             </thead>
@@ -4287,7 +4386,10 @@
                   <div style="color:var(--primary-dark); font-weight:600; margin-top:4px;">${escapeHtml(ex.ScheduleMessage)}</div>
                 </div>
               </div>
-              <div>${actionBtn}</div>
+              <div>
+                ${ex.ManualExamURL ? `<a class="btn btn-outline btn-block" href="${escapeHtml(ex.ManualExamURL)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Link Ujian Manual</a>` : ''}
+                ${actionBtn}
+              </div>
             </div>
           `;
         }).join('');
@@ -4372,8 +4474,14 @@
         return;
       }
 
+      STATE.examRunner.isPreview = false;
       STATE.examRunner.participantId = res.participantId;
       STATE.examRunner.exam = res.exam;
+      const finBtn = document.getElementById('btnRunnerFinishExam');
+      if (finBtn) {
+        finBtn.className = 'btn btn-success btn-block';
+        finBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Selesai & Kumpulkan Ujian';
+      }
       STATE.examRunner.questions = res.questions || [];
       STATE.examRunner.answers = res.savedAnswers || {};
       STATE.examRunner.currentIndex = 0;
@@ -4416,6 +4524,25 @@
       const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
       const s = String(sec % 60).padStart(2, '0');
       document.getElementById('runnerCountdownText').textContent = `${h}:${m}:${s}`;
+
+      if (!STATE.examRunner.isPreview && STATE.examRunner.exam) {
+        const finBtn = document.getElementById('btnRunnerFinishExam');
+        if (finBtn) {
+          const minMin = parseInt(STATE.examRunner.exam.MinSubmitMinutes || 0, 10);
+          const totalSec = (parseInt(STATE.examRunner.exam.DurationMinutes || 60, 10)) * 60;
+          const elapsedSec = totalSec - sec;
+          const waitSec = (minMin * 60) - elapsedSec;
+          if (minMin > 0 && waitSec > 0) {
+            const wm = String(Math.floor(waitSec / 60)).padStart(2, '0');
+            const ws = String(waitSec % 60).padStart(2, '0');
+            finBtn.disabled = true;
+            finBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Selesai (Aktif dlm ${wm}:${ws})`;
+          } else {
+            finBtn.disabled = false;
+            finBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Selesai & Kumpulkan Ujian';
+          }
+        }
+      }
     }
 
     function isAnswerFilled(val) {
@@ -4484,7 +4611,8 @@
 
       if (q.QuestionType === 'PG') {
         const curVal = saved.answer ? String(saved.answer) : '';
-        area.innerHTML = (q.Options || []).map(opt => {
+        area.innerHTML = (q.Options || []).map((opt, optIdx) => {
+          const displayLabel = String.fromCharCode(65 + optIdx);
           const selected = curVal === String(opt.OptionLabel);
           const imgHtml = opt.OptionImageURL
             ? `<img src="${escapeHtml(opt.OptionImageURL)}" class="q-image-preview" style="max-height:180px;">`
@@ -4493,7 +4621,7 @@
             <div class="option-choice-card ${selected ? 'selected' : ''}" onclick="handleSelectPGAnswer('${q.QuestionID}', '${escapeHtml(opt.OptionLabel)}')">
               <input type="radio" name="runnerPgOpt" ${selected ? 'checked' : ''} style="margin-top:4px; transform:scale(1.2);">
               <div style="flex:1;">
-                <div><strong>${escapeHtml(opt.OptionLabel)}.</strong> ${formatRichText(opt.OptionText)}</div>
+                <div><strong>${displayLabel}.</strong> ${formatRichText(opt.OptionText)}</div>
                 ${imgHtml}
               </div>
             </div>
@@ -4502,7 +4630,8 @@
 
       } else if (q.QuestionType === 'PGK') {
         const curArr = Array.isArray(saved.answer) ? saved.answer : [];
-        area.innerHTML = (q.Options || []).map(opt => {
+        area.innerHTML = (q.Options || []).map((opt, optIdx) => {
+          const displayLabel = String.fromCharCode(65 + optIdx);
           const selected = curArr.includes(String(opt.OptionLabel));
           const imgHtml = opt.OptionImageURL
             ? `<img src="${escapeHtml(opt.OptionImageURL)}" class="q-image-preview" style="max-height:180px;">`
@@ -4511,7 +4640,7 @@
             <div class="option-choice-card ${selected ? 'selected' : ''}" onclick="handleTogglePGKAnswer('${q.QuestionID}', '${escapeHtml(opt.OptionLabel)}')">
               <input type="checkbox" ${selected ? 'checked' : ''} style="margin-top:4px; transform:scale(1.2);">
               <div style="flex:1;">
-                <div><strong>${escapeHtml(opt.OptionLabel)}.</strong> ${formatRichText(opt.OptionText)}</div>
+                <div><strong>${displayLabel}.</strong> ${formatRichText(opt.OptionText)}</div>
                 ${imgHtml}
               </div>
             </div>
@@ -4664,6 +4793,10 @@
 
     async function triggerAutoSaveAnswer(questionId) {
       const indicator = document.getElementById('autoSaveIndicator');
+      if (STATE.examRunner.isPreview) {
+        indicator.innerHTML = '<i class="fa-solid fa-eye"></i> Mode Preview Guru (Simulasi Lokal)';
+        return;
+      }
       indicator.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan jawaban...';
       const entry = STATE.examRunner.answers[questionId] || { answer: null, isDoubt: false };
 
@@ -4689,6 +4822,19 @@
     }
 
     function confirmFinishExam() {
+      if (STATE.examRunner.isPreview) {
+        exitTeacherExamPreview();
+        return;
+      }
+      if (STATE.examRunner.exam) {
+        const minMin = parseInt(STATE.examRunner.exam.MinSubmitMinutes || 0, 10);
+        const totalSec = (parseInt(STATE.examRunner.exam.DurationMinutes || 60, 10)) * 60;
+        const elapsedSec = totalSec - Math.max(0, STATE.examRunner.remainingSeconds);
+        if (minMin > 0 && elapsedSec < minMin * 60) {
+          showToast(`Tombol selesai baru aktif setelah minimal ${minMin} menit pengerjaan.`, 'warning');
+          return;
+        }
+      }
       const qs = STATE.examRunner.questions;
       let answeredCount = 0;
       let doubtCount = 0;
@@ -4747,12 +4893,13 @@
           }
           loadStudentDashboard();
         } else {
-          showToast((res && res.message) ? res.message : 'Gagal mengumpulkan ujian. Silakan coba klik kumpulkan lagi.', 'error');
+          showToast((res && res.message) ? res.message : 'Gagal mengumpulkan ujian. Silakan coba lagi.', 'error');
         }
       } catch (e) {
         showToast('Koneksi terputus saat mengumpulkan ujian. Jawaban Anda tetap aman, silakan coba lagi.', 'error');
       }
     }
+
     /* =====================================================================
        MODUL TAMBAHAN: MATHJAX, KECURANGAN PINDAH TAB, MONITORING, CETAK, & PREVIEW REALTIME
        ===================================================================== */
@@ -4776,13 +4923,13 @@
       _lastCheatTimestamp = now;
 
       _cheatCount++;
+      const maxCheat = parseInt((STATE.examRunner.exam && STATE.examRunner.exam.MaxCheatViolations) || 0, 10);
       const badge = document.getElementById('cheatWarningBadge');
       const countEl = document.getElementById('cheatBadgeCount');
       if (badge && countEl) {
-        countEl.textContent = _cheatCount;
+        countEl.textContent = maxCheat > 0 ? `${_cheatCount}/${maxCheat}` : _cheatCount;
         badge.classList.remove('hidden');
       }
-      showToast(`PERINGATAN KECURANGAN (#${_cheatCount}): Anda terdeteksi ${reason.replace(/_/g, ' ')}! Aktivitas ini dicatat ke Admin.`, 'error');
 
       callBackend('recordCheatViolation', [STATE.token, {
         examId: STATE.examRunner.exam.ExamID,
@@ -4790,6 +4937,15 @@
         violationType: reason,
         count: _cheatCount
       }], null).catch(() => {});
+
+      if (maxCheat > 0 && _cheatCount >= maxCheat) {
+        _cheatListenerActive = false;
+        showToast(`BATAS KECURANGAN TERCAPAI (${_cheatCount}/${maxCheat})! Ujian Anda dihentikan dan dikumpulkan otomatis oleh sistem.`, 'error');
+        setTimeout(() => { executeSubmitStudentExam(true); }, 800);
+        return;
+      }
+
+      showToast(`PERINGATAN KECURANGAN (#${_cheatCount}${maxCheat > 0 ? '/' + maxCheat : ''}): Anda terdeteksi ${reason.replace(/_/g, ' ')}! Aktivitas ini dicatat ke Admin.`, 'error');
     }
 
     document.addEventListener('visibilitychange', () => {
@@ -4805,6 +4961,31 @@
     });
 
     /* --- MONITORING UJIAN & RESET LOGIN (ADMIN) --- */
+    async function handleClearLoginHistory() {
+      if (!confirm('Hapus seluruh riwayat login dan reset login siswa? Tindakan ini tidak dapat dibatalkan.')) return;
+      const res = await callBackend('clearLoginHistory', [STATE.token], 'Membersihkan riwayat login...');
+      if (res && res.success) showToast(res.message, 'success');
+    }
+
+    async function handleResetExamCheat(participantId, examId, studentName) {
+      if (!confirm(`Reset seluruh pelanggaran dan percobaan ujian ${studentName}? Jawaban dan hasil percobaan ini akan dihapus agar siswa dapat mengulang.`)) return;
+      const res = await callBackend('resetExamCheatViolations', [STATE.token, participantId, examId], 'Mereset pelanggaran dan percobaan ujian...');
+      if (res && res.success) { showToast(res.message, 'success'); await loadMonitoringData(); }
+      else if (res) showToast(res.message, 'error');
+    }
+
+    async function handleClearExamReports() {
+      const exams = STATE.master.exams || [];
+      const options = exams.map(e => `${e.ExamID}|${e.ExamTitle}`).join('\n');
+      const choice = prompt('Masukkan ID ujian untuk membersihkan satu ujian, atau ketik ALL untuk semua laporan.\n\n' + options);
+      if (choice === null || !choice.trim()) return;
+      const examId = choice.trim().toUpperCase() === 'ALL' ? '' : choice.trim().split('|')[0];
+      if (!confirm(examId ? 'Hapus seluruh jawaban, hasil, analisis, dan percobaan ujian terpilih? Konfigurasi ujian tetap ada.' : 'HAPUS SELURUH laporan, jawaban, hasil, analisis, dan percobaan dari semua ujian?')) return;
+      const res = await callBackend('clearExamReports', [STATE.token, examId], 'Membersihkan laporan ujian...');
+      if (res && res.success) { showToast(res.message, 'success'); document.getElementById('reportContentContainer').classList.add('hidden'); }
+      else if (res) showToast(res.message, 'error');
+    }
+
     async function loadMonitoringData() {
       const examId = document.getElementById('monitoringExamSelect').value;
       const res = await callBackend('getExamMonitoringData', [STATE.token, examId], 'Memuat data monitoring & kecurangan...');
@@ -4885,15 +5066,29 @@
       document.body.classList.remove('printing-custom-area');
     });
 
-    function generateExamCardsPreview() {
+    async function generateExamCardsPreview() {
       const clsId = document.getElementById('printCardClassSelect').value;
-      const list = STATE.master.students.filter(s => !clsId || String(s.ClassID) === String(clsId));
+      if (!clsId) { showToast('Pilih satu kelas secara spesifik untuk mencetak kartu dan reset password.', 'warning'); return; }
+      let list = STATE.master.students.filter(s => String(s.ClassID) === String(clsId));
+      if (document.getElementById('resetCardPasswords')?.checked) {
+        if (!confirm('Password semua siswa di kelas ini akan diganti secara acak. Password lama tidak dapat digunakan. Lanjutkan?')) return;
+        const reset = await callBackend('resetStudentPasswords', [STATE.token, clsId], 'Membuat password baru untuk seluruh siswa di kelas...');
+        if (!reset || !reset.success) { showToast(reset?.message || 'Reset password gagal.', 'error'); return; }
+        const creds = reset.credentials || [];
+        list = list.map(st => {
+          const c = creds.find(x => String(x.StudentID) === String(st.StudentID));
+          return c ? { ...st, _printedPassword: c.Password } : st;
+        });
+        if (list.some(st => !st._printedPassword)) { showToast('Sebagian akun tidak ditemukan. Periksa akun siswa sebelum mencetak.', 'error'); return; }
+      }
       if (list.length === 0) {
         showToast('Tidak ada data siswa untuk dicetak.', 'warning');
         return;
       }
 
       const s = STATE.settings || {};
+      const selectedExamId = document.getElementById('printCardExamSelect')?.value || '';
+      const selectedExam = (STATE.master.exams || []).find(e => String(e.ExamID) === String(selectedExamId));
       const html = `<div class="print-card-grid">` + list.map(st => `
         <div class="exam-card-item">
           <div style="display:flex; align-items:center; gap:10px; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
@@ -4909,7 +5104,8 @@
             <tr><td>NIS / NISN</td><td>: ${escapeHtml(st.NIS)} / ${escapeHtml(st.NISN || '-')}</td></tr>
             <tr><td>Kelas</td><td>: <strong>${escapeHtml(st.ClassName)}</strong></td></tr>
             <tr><td>Username</td><td>: <code style="font-weight:700;">${escapeHtml(st.Username)}</code></td></tr>
-            <tr><td>Password</td><td>: <em>(Sesuai NIS / Akun Siswa)</em></td></tr>
+            <tr><td>Password</td><td>: <strong>${escapeHtml(st._printedPassword || "(Tidak diubah)")}</strong></td></tr>
+            ${selectedExam && selectedExam.ManualExamURL ? `<tr><td>Link Ujian</td><td>: <a href="${escapeHtml(selectedExam.ManualExamURL)}">${escapeHtml(selectedExam.ManualExamURL)}</a></td></tr>` : ''}
           </table>
           <div style="margin-top:10px; text-align:right; font-size:10.5px;">
             <div>Kepala Sekolah,</div>
@@ -5126,6 +5322,121 @@
       XLSX.utils.book_append_sheet(wb, ws, 'Jawaban_Essay');
       XLSX.writeFile(wb, 'Jawaban_Essay_' + data.exam.ExamTitle.replace(/\s+/g, '_') + '.xlsx');
     }
+
+    /* --- MODE PREVIEW UJIAN GURU (TAMPILAN PERSIS AKUN SISWA) --- */
+    async function launchTeacherExamPreview(mode, targetId) {
+      let bankId = '';
+      let title = 'Preview Soal';
+      let subjectName = '-';
+      let randomizeQ = false;
+      let randomizeOpt = false;
+      let selectedIds = null;
+
+      if (mode === 'BANK') {
+        const b = STATE.master.banks.find(x => String(x.BankID) === String(targetId));
+        if (!b) { showToast('Bank soal tidak ditemukan.', 'error'); return; }
+        bankId = b.BankID;
+        title = b.BankTitle;
+        subjectName = b.SubjectName || '-';
+      } else {
+        const ex = STATE.master.exams.find(x => String(x.ExamID) === String(targetId));
+        if (!ex) { showToast('Jadwal ujian tidak ditemukan.', 'error'); return; }
+        bankId = ex.BankID;
+        title = ex.ExamTitle;
+        subjectName = ex.SubjectName || '-';
+        randomizeQ = String(ex.RandomizeQuestions).toUpperCase() === 'TRUE';
+        randomizeOpt = String(ex.RandomizeOptions).toUpperCase() === 'TRUE';
+        if (ex.SelectionMethod === 'MANUAL') {
+          const selRes = await callBackend('getExamSelectedQuestionIds', [STATE.token, ex.ExamID], 'Memuat daftar soal ujian...');
+          if (selRes && selRes.success && Array.isArray(selRes.questionIds) && selRes.questionIds.length > 0) {
+            selectedIds = selRes.questionIds;
+          }
+        }
+      }
+
+      const res = await callBackend('getQuestionsByFilter', [STATE.token, { BankID: bankId }], 'Menyiapkan mode preview siswa...');
+      if (!res || !res.success || !res.questions || res.questions.length === 0) {
+        showToast('Belum ada butir soal untuk ditampilkan pada preview.', 'warning');
+        return;
+      }
+
+      let qList = res.questions.slice();
+      if (selectedIds) {
+        qList = qList.filter(q => selectedIds.includes(q.QuestionID));
+      }
+      if (qList.length === 0) {
+        showToast('Tidak ada soal terpilih pada jadwal ujian ini.', 'warning');
+        return;
+      }
+
+      const shuffleArr = (arr) => {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+
+      if (randomizeQ) qList = shuffleArr(qList);
+
+      const formattedQs = qList.map((raw, idx) => {
+        let opts = Array.isArray(raw.Options) ? raw.Options.slice() : [];
+        let matchingChoices = [];
+        if ((raw.QuestionType === 'PG' || raw.QuestionType === 'PGK') && randomizeOpt) {
+          opts = shuffleArr(opts);
+        } else if (raw.QuestionType === 'MENJODOHKAN') {
+          matchingChoices = shuffleArr(opts.map(o => o.PairText || ''));
+        }
+        return {
+          Number: idx + 1,
+          QuestionID: raw.QuestionID,
+          QuestionType: raw.QuestionType,
+          QuestionText: raw.QuestionText || '',
+          QuestionImageURL: raw.QuestionImageURL || '',
+          Options: opts,
+          MatchingChoices: matchingChoices
+        };
+      });
+
+      STATE.examRunner.isPreview = true;
+      STATE.examRunner.participantId = 'PREVIEW';
+      STATE.examRunner.exam = { ExamID: targetId, ExamTitle: title, SubjectName: subjectName, MaxCheatViolations: 0 };
+      STATE.examRunner.questions = formattedQs;
+      STATE.examRunner.answers = {};
+      STATE.examRunner.currentIndex = 0;
+
+      if (STATE.examRunner.timerInterval) clearInterval(STATE.examRunner.timerInterval);
+      _cheatListenerActive = false;
+
+      document.getElementById('teacherAppView').classList.add('hidden');
+      document.getElementById('examRunnerView').classList.remove('hidden');
+
+      document.getElementById('runnerExamTitle').textContent = `[PREVIEW SISWA] ${title} (${subjectName})`;
+      document.getElementById('runnerStudentIdentity').textContent = `Mode Pratinjau Guru: ${STATE.session.FullName} — Jawaban simulasi tidak disimpan`;
+      document.getElementById('runnerCountdownText').textContent = 'PREVIEW';
+      document.getElementById('autoSaveIndicator').innerHTML = '<i class="fa-solid fa-eye"></i> Mode Preview Guru (Simulasi Lokal)';
+      const cheatBadge = document.getElementById('cheatWarningBadge');
+      if (cheatBadge) cheatBadge.classList.add('hidden');
+
+      const finBtn = document.getElementById('btnRunnerFinishExam');
+      if (finBtn) {
+        finBtn.disabled = false;
+        finBtn.className = 'btn btn-danger btn-block';
+        finBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Tutup Preview & Kembali ke Dashboard';
+      }
+
+      renderCurrentExamQuestion();
+      renderExamNavGrid();
+      showToast('Mode Preview Siswa aktif. Anda dapat mencoba memilih jawaban dan navigasi soal.', 'info');
+    }
+
+    function exitTeacherExamPreview() {
+      STATE.examRunner.isPreview = false;
+      document.getElementById('examRunnerView').classList.add('hidden');
+      document.getElementById('teacherAppView').classList.remove('hidden');
+    }
+
   </script>
 </body>
 </html>
