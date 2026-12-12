@@ -1143,32 +1143,6 @@
               </div>
             </form>
           </div>
-          <!-- MULTI-DATABASE SUPABASE (v5.2) -->
-          <div class="card" style="margin-top:20px; border:1px solid #a7f3d0; background:linear-gradient(135deg,#f0fdf4,#ffffff);">
-            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div class="card-title"><i class="fa-solid fa-server" style="color:var(--success);"></i> Multi-Database Supabase (Database Tambahan)</div>
-              <button type="button" class="btn btn-success btn-sm" onclick="openExtraDatabaseModal()">
-                <i class="fa-solid fa-plus"></i> Tambah Database Supabase
-              </button>
-            </div>
-            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
-              Tambahkan beberapa proyek Supabase lain (Project URL &amp; API Key) agar saat membuat sesi ujian Anda dapat memilih <strong>Database Utama</strong> atau <strong>Database Tambahan</strong> untuk membagi beban peserta.
-            </p>
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Nama / Label Database</th>
-                    <th>Project URL Supabase</th>
-                    <th>API Key (Anon)</th>
-                    <th style="width:230px;">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="extraDatabasesTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-
           <!-- BACKUP & RESTORE UNIVERSAL (v5.2) -->
           <div class="card" style="margin-top:20px; border:1px solid #bfdbfe; background:linear-gradient(135deg,#f8fafc,#eff6ff);">
             <div class="card-header">
@@ -2388,8 +2362,8 @@
 
     /* ================= KONFIGURASI SUPABASE (WAJIB DIISI SEBELUM UPLOAD KE GITHUB) ================= */
     const SUPABASE_CONFIG = {
-      url: 'https://vzpjlgidedyajovckwma.supabase.co',      // Ganti dengan Project URL Supabase Anda
-      anonKey: 'sb_publishable_P-gnyyT9DMMZMc_aRDflmg_PWzjTVhq',       // Ganti dengan anon public key Supabase Anda
+      url: 'https://gipsfjyuoekekupfryhe.supabase.co',      // Ganti dengan Project URL Supabase Anda
+      anonKey: 'sb_publishable_mwHMjlUmN-FunDEEeYnL4Q_u-D7opyQ',       // Ganti dengan anon public key Supabase Anda
       bucket: 'cbt-assets'
     };
 
@@ -2402,25 +2376,8 @@
       return { url, key, bucket: SUPABASE_CONFIG.bucket || 'cbt-assets' };
     }
 
-    function getTargetSupabaseConfig(targetDbId) {
-      if (targetDbId && targetDbId !== 'PRIMARY') {
-        const dbs = (typeof parseV51Config === 'function' ? (parseV51Config().extraDbs || []) : []);
-        const found = dbs.find(d => String(d.id) === String(targetDbId));
-        if (found && found.url && found.anonKey) {
-          return {
-            url: String(found.url).replace(/\/+$/, ''),
-            key: String(found.anonKey).trim(),
-            bucket: SUPABASE_CONFIG.bucket || 'cbt-assets',
-            isExtra: true,
-            dbName: found.name || targetDbId
-          };
-        }
-      }
-      return getSupabaseConfig();
-    }
-
-    async function callSupabaseRpc(action, args = [], targetDbId = '') {
-      const cfg = getTargetSupabaseConfig(targetDbId);
+    async function callSupabaseRpc(action, args = []) {
+      const cfg = getSupabaseConfig();
       const resp = await fetch(`${cfg.url}/rest/v1/rpc/cbt_api`, {
         method: 'POST',
         headers: {
@@ -2702,7 +2659,7 @@
       return { success: true, totalRead: questions.length, validCount: questions.filter(q => q.isValid).length, invalidCount: questions.filter(q => !q.isValid).length, questions };
     }
 
-    async function callBackend(funcName, args = [], loadingMsg = 'Memuat data...', targetDbId = '') {
+    async function callBackend(funcName, args = [], loadingMsg = 'Memuat data...') {
       if (loadingMsg) showLoading(loadingMsg);
       try {
         if (funcName === 'generateOfficialWordTemplate') {
@@ -2742,15 +2699,7 @@
           }
         }
 
-        let effDbId = targetDbId || '';
-        let effArgs = args;
-        if (!effDbId && STATE.examRunner && STATE.examRunner.targetDbId && ['saveStudentAnswer', 'recordCheatViolation', 'submitStudentExam'].includes(funcName)) {
-          effDbId = STATE.examRunner.targetDbId;
-          if (STATE.examRunner.targetDbToken && Array.isArray(args) && args.length > 0) {
-            effArgs = [STATE.examRunner.targetDbToken].concat(args.slice(1));
-          }
-        }
-        const res = await callSupabaseRpc(funcName, effArgs, effDbId);
+        const res = await callSupabaseRpc(funcName, args);
         if (loadingMsg) hideLoading();
         return res;
       } catch (err) {
@@ -2844,7 +2793,6 @@
       e.preventDefault();
       const username = document.getElementById('loginUsername').value.trim();
       const password = document.getElementById('loginPassword').value.trim();
-      window._lastLoginCred = { username: username, password: password };
       const res = await callBackend('loginUser', [{ username, password }], 'Memverifikasi akun...');
       if (!res.success) {
         showToast(res.message, 'error');
@@ -2975,7 +2923,6 @@
       renderExamsTable();
       renderRoomsTable();
       renderSupervisorsTable();
-      renderExtraDatabasesTable();
       updateSecurityStatusUI();
       applyTokenStatusUI();
     }
@@ -4517,9 +4464,6 @@
           ${escapeHtml(c.ClassName)}
         </label>
       `).join('');
-      const extraDbsList = (parseV51Config().extraDbs || []);
-      const targetDbOpts = '<option value="">Database Utama (Default)</option>' +
-        extraDbsList.map(d => `<option value="${escapeHtml(d.id)}" ${String(ex.TargetDatabaseID || '') === String(d.id) ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(d.url)})</option>`).join('');
 
       const subjOpts = STATE.master.subjects.map(s =>
         `<option value="${s.SubjectID}" ${String(ex.SubjectID) === String(s.SubjectID) ? 'selected' : ''}>${escapeHtml(s.SubjectName)}</option>`
@@ -4553,11 +4497,6 @@
           </div>
         </div>
 
-        <div class="form-group" style="background:#f0fdf4; padding:10px 12px; border:1px solid #a7f3d0; border-radius:8px;">
-          <label style="color:#065f46;"><i class="fa-solid fa-server"></i> Database Supabase untuk Sesi Ujian Ini</label>
-          <select id="mdlExTargetDb" class="form-control">${targetDbOpts}</select>
-          <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Pilih <strong>Database Utama</strong> atau salah satu <strong>Database Tambahan</strong> yang terdaftar di menu Identitas Sekolah.</div>
-        </div>
         <div class="form-group">
           <label>Kelas Peserta Ujian *</label>
           <div style="padding:10px; border:1px solid var(--border); border-radius:8px;">${clsChecks}</div>
@@ -4704,7 +4643,6 @@
         Status: document.getElementById('mdlExStatus').value,
         ClassIDs: selectedClasses,
         ExcludedStudentIDs: Array.from(window._examModalExcludedSet || []),
-        TargetDatabaseID: document.getElementById('mdlExTargetDb') ? document.getElementById('mdlExTargetDb').value : '',
         ExamDate: document.getElementById('mdlExDate').value,
         StartTime: document.getElementById('mdlExStart').value,
         EndTime: document.getElementById('mdlExEnd').value,
@@ -5123,8 +5061,6 @@
 
       const container = document.getElementById('studentAvailableExamsContainer');
       const exams = res.availableExams || [];
-      window._studentAvailableExamsMap = {};
-      exams.forEach(x => { window._studentAvailableExamsMap[x.ExamID] = x; });
       if (exams.length === 0) {
         container.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--text-muted);">Belum ada jadwal ujian untuk kelas Anda saat ini.</div>';
       } else {
@@ -5234,32 +5170,7 @@
     }
 
     async function launchExamSession(examId, examToken) {
-      const exMeta = (window._studentAvailableExamsMap && window._studentAvailableExamsMap[examId]) || {};
-      const targetDbId = exMeta.TargetDatabaseID || '';
-      let activeTok = STATE.token;
-      if (targetDbId) {
-        try {
-          showLoading('Menghubungkan ke Database Ujian Tambahan...');
-          const cred = window._lastLoginCred;
-          if (!cred || !cred.username || !cred.password) {
-            hideLoading();
-            showToast('Sesi login ulang diperlukan untuk terhubung ke Database Tambahan. Silakan logout dan login kembali.', 'warning');
-            return;
-          }
-          const lRes = await callSupabaseRpc('loginUser', [cred], targetDbId);
-          if (!lRes || !lRes.success || !lRes.session) {
-            hideLoading();
-            showToast('Gagal terhubung ke Database Tambahan: ' + ((lRes && lRes.message) || 'Pastikan Admin sudah melakukan Sync database.'), 'error');
-            return;
-          }
-          activeTok = lRes.session.token;
-        } catch (err) {
-          hideLoading();
-          showToast('Error koneksi Database Tambahan: ' + (err && err.message ? err.message : String(err)), 'error');
-          return;
-        }
-      }
-      const res = await callBackend('startOrResumeExam', [activeTok, examId, examToken], 'Menyiapkan lembar soal ujian terenkripsi...', targetDbId);
+      const res = await callBackend('startOrResumeExam', [STATE.token, examId, examToken], 'Menyiapkan lembar soal ujian terenkripsi...');
       if (!res.success) {
         if (res.autoSubmitted) {
           showToast(res.message, 'warning');
@@ -5272,8 +5183,6 @@
 
       STATE.examRunner.isPreview = false;
       STATE.examRunner.participantId = res.participantId;
-      STATE.examRunner.targetDbId = targetDbId || '';
-      STATE.examRunner.targetDbToken = targetDbId ? activeTok : '';
       STATE.examRunner.exam = res.exam;
       const finBtn = document.getElementById('btnRunnerFinishExam');
       if (finBtn) {
@@ -6589,135 +6498,7 @@
       document.body.appendChild(a); a.click(); a.remove();
       showToast('Berhasil mengekspor ' + list.length + ' soal ke format Word (.docx)!', 'success');
     }
-    /* ================= v5.2: MULTI-DATABASE SUPABASE, DAFTAR SISWA, HAPUS HISTORI, BERHENTI PAKSA, BACKUP/RESTORE, IMPOR MASTER, RESET MASSAL, LUPA PASSWORD ================= */
-    function renderExtraDatabasesTable() {
-      const tbody = document.getElementById('extraDatabasesTableBody');
-      if (!tbody) return;
-      const dbs = (parseV51Config().extraDbs || []);
-      if (dbs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:16px; color:var(--text-muted);">Belum ada database tambahan. Saat ini semua ujian menggunakan Database Utama.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = dbs.map(d => {
-        const maskedKey = d.anonKey ? (String(d.anonKey).substring(0, 14) + '...' + String(d.anonKey).slice(-6)) : '-';
-        return `
-          <tr>
-            <td><strong>${escapeHtml(d.name)}</strong><div style="font-size:11px; color:var(--text-muted);">ID: ${escapeHtml(d.id)}</div></td>
-            <td style="font-size:12px; word-break:break-all;">${escapeHtml(d.url)}</td>
-            <td><code style="font-size:11.5px;">${escapeHtml(maskedKey)}</code></td>
-            <td>
-              <button class="btn btn-outline btn-sm" onclick="testExtraDatabaseConnection('${escapeHtml(d.id)}')" title="Uji Koneksi"><i class="fa-solid fa-plug"></i> Uji</button>
-              <button class="btn btn-primary btn-sm" onclick="syncPrimaryToExtraDatabase('${escapeHtml(d.id)}')" title="Sinkronkan seluruh data master &amp; soal dari DB Utama ke DB ini"><i class="fa-solid fa-arrows-rotate"></i> Sync</button>
-              <button class="btn btn-outline btn-sm" onclick="openExtraDatabaseModal('${escapeHtml(d.id)}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
-              <button class="btn btn-danger btn-sm" onclick="confirmDeleteExtraDatabase('${escapeHtml(d.id)}', '${escapeHtml(d.name)}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function openExtraDatabaseModal(dbId = '') {
-      const dbs = (parseV51Config().extraDbs || []);
-      const d = dbs.find(x => String(x.id) === String(dbId)) || {};
-      const body = `
-        <div class="form-group">
-          <label>Nama / Label Database *</label>
-          <input type="text" id="mdlExtDbName" class="form-control" value="${escapeHtml(d.name || '')}" placeholder="Contoh: Server 2 - Kelas VIII / DB Cadangan" required>
-        </div>
-        <div class="form-group">
-          <label>Project URL Supabase *</label>
-          <input type="url" id="mdlExtDbUrl" class="form-control" value="${escapeHtml(d.url || '')}" placeholder="https://xxxxxxxxxxxx.supabase.co" required>
-        </div>
-        <div class="form-group">
-          <label>API Key (Anon Public Key) Supabase *</label>
-          <textarea id="mdlExtDbKey" class="form-control" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required>${escapeHtml(d.anonKey || '')}</textarea>
-        </div>
-        <div style="font-size:12px; color:var(--text-muted); background:#f8fafc; padding:10px; border-radius:8px;">
-          * Pastikan proyek Supabase tambahan ini sudah menjalankan <code>supabase_setup.sql</code> v5.2 terlebih dahulu. Setelah ditambahkan, klik tombol <strong>Sync</strong> agar data master &amp; soal ikut tersalin.
-        </div>
-      `;
-      const footer = `
-        <button class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
-        <button class="btn btn-success" onclick="submitExtraDatabaseModal('${escapeHtml(dbId)}')"><i class="fa-solid fa-check"></i> Simpan Database</button>
-      `;
-      openUniversalModal(dbId ? 'Edit Database Tambahan' : 'Tambah Database Supabase Baru', body, footer);
-    }
-
-    async function submitExtraDatabaseModal(dbId) {
-      const name = document.getElementById('mdlExtDbName').value.trim();
-      const url = document.getElementById('mdlExtDbUrl').value.trim().replace(/\/+$/, '');
-      const anonKey = document.getElementById('mdlExtDbKey').value.trim();
-      if (!name || !url || !anonKey) {
-        showToast('Nama database, Project URL, dan API Key wajib diisi.', 'warning');
-        return;
-      }
-      if (!/^https?:\/\//i.test(url)) {
-        showToast('Project URL harus diawali https://', 'warning');
-        return;
-      }
-      const cfg = parseV51Config();
-      cfg.extraDbs = cfg.extraDbs || [];
-      if (dbId) {
-        cfg.extraDbs = cfg.extraDbs.map(d => String(d.id) === String(dbId) ? { id: dbId, name: name, url: url, anonKey: anonKey } : d);
-      } else {
-        cfg.extraDbs.push({ id: 'DB-' + Date.now(), name: name, url: url, anonKey: anonKey });
-      }
-      await persistV51Config(cfg, 'Menyimpan konfigurasi database tambahan...');
-      closeUniversalModal();
-      renderExtraDatabasesTable();
-      showToast('Database Supabase tambahan berhasil disimpan!', 'success');
-    }
-
-    async function confirmDeleteExtraDatabase(dbId, name) {
-      if (!confirm('Hapus konfigurasi database tambahan "' + name + '"?')) return;
-      const cfg = parseV51Config();
-      cfg.extraDbs = (cfg.extraDbs || []).filter(d => String(d.id) !== String(dbId));
-      await persistV51Config(cfg, 'Menghapus database tambahan...');
-      renderExtraDatabasesTable();
-      showToast('Database tambahan berhasil dihapus.', 'success');
-    }
-
-    async function testExtraDatabaseConnection(dbId) {
-      try {
-        showLoading('Menguji koneksi ke database tambahan...');
-        const res = await callSupabaseRpc('getPublicSettings', [], dbId);
-        hideLoading();
-        if (res && res.SCHOOL_NAME) {
-          showToast('Koneksi BERHASIL! Terhubung ke: ' + res.SCHOOL_NAME, 'success');
-        } else {
-          showToast('Terhubung, tetapi respons belum lengkap. Pastikan supabase_setup.sql v5.2 sudah dijalankan.', 'warning');
-        }
-      } catch (err) {
-        hideLoading();
-        showToast('Koneksi GAGAL: ' + (err && err.message ? err.message : String(err)), 'error');
-      }
-    }
-
-    async function syncPrimaryToExtraDatabase(dbId) {
-      if (!confirm('Sinkronkan seluruh data Master, Soal, & Ujian dari Database Utama ke Database Tambahan ini? Data lama di Database Tambahan akan diperbarui.')) return;
-      try {
-        const bkp = await callBackend('exportDatabaseBackup', [STATE.token], 'Mengambil snapshot dari Database Utama...');
-        if (!bkp || !bkp.success || !bkp.tables) {
-          showToast('Gagal mengekspor data dari Database Utama.', 'error');
-          return;
-        }
-        const adminPass = (window._lastLoginCred && window._lastLoginCred.password) || prompt('Masukkan password Admin Anda untuk autentikasi ke Database Tambahan:') || '';
-        showLoading('Menyalin data ke Database Tambahan...');
-        const loginRes = await callSupabaseRpc('loginUser', [{ username: STATE.session.Username, password: adminPass }], dbId);
-        if (!loginRes || !loginRes.success || !loginRes.session) {
-          hideLoading();
-          showToast('Autentikasi ke Database Tambahan gagal: ' + ((loginRes && loginRes.message) || 'Password salah atau tabel users belum siap.'), 'error');
-          return;
-        }
-        const restRes = await callSupabaseRpc('importDatabaseRestore', [loginRes.session.token, { mode: 'REPLACE', tables: bkp.tables }], dbId);
-        hideLoading();
-        showToast((restRes && restRes.message) ? restRes.message : 'Sinkronisasi selesai!', (restRes && restRes.success) ? 'success' : 'error');
-      } catch (err) {
-        hideLoading();
-        showToast('Gagal sinkronisasi: ' + (err && err.message ? err.message : String(err)), 'error');
-      }
-    }
-
+    /* ================= v5.2: DAFTAR SISWA, HAPUS HISTORI, BERHENTI PAKSA, BACKUP/RESTORE, IMPOR MASTER, RESET MASSAL, LUPA PASSWORD ================= */
     function renderModalStudentChecklist(kind) {
       const isExam = (kind === 'exam');
       const clsNameAttr = isExam ? 'exClsChk' : 'rmClsChk';
