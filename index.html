@@ -6633,17 +6633,53 @@
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        if (!parsed || !parsed.tables) {
+        if (!parsed || !parsed.tables || typeof parsed.tables !== 'object') {
           showToast('File bukan format Backup Universal CBT Pro v5.2 yang valid.', 'error');
           return;
         }
-        const res = await callBackend('importDatabaseRestore', [STATE.token, { mode: mode, tables: parsed.tables }], 'Merestore database...');
-        showToast((res && res.message) ? res.message : 'Selesai', (res && res.success) ? 'success' : 'error');
-        if (res && res.success) {
-          setTimeout(() => location.reload(), 1200);
+
+        const tableOrder = [
+          'settings', 'users', 'teachers', 'subjects', 'classes', 'students',
+          'question_banks', 'questions', 'question_options', 'exams',
+          'exam_questions', 'exam_participants', 'answers', 'results', 'cheat_logs'
+        ];
+
+        if (mode === 'REPLACE') {
+          const clrRes = await callBackend('importDatabaseRestore', [STATE.token, { mode: 'REPLACE', clearOnly: true, tables: {} }], 'Mengosongkan data lama...');
+          if (!clrRes || !clrRes.success) {
+            showToast((clrRes && clrRes.message) ? clrRes.message : 'Gagal mengosongkan data lama.', 'error');
+            return;
+          }
         }
+
+        const CHUNK_SIZE = 80;
+        let totalRestored = 0;
+        for (let t = 0; t < tableOrder.length; t++) {
+          const tbl = tableOrder[t];
+          const rows = Array.isArray(parsed.tables[tbl]) ? parsed.tables[tbl] : [];
+          if (rows.length === 0) continue;
+          for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+            const chunk = rows.slice(i, i + CHUNK_SIZE);
+            const endIdx = Math.min(i + chunk.length, rows.length);
+            const payloadTables = {};
+            payloadTables[tbl] = chunk;
+            const res = await callBackend(
+              'importDatabaseRestore',
+              [STATE.token, { mode: 'MERGE', tables: payloadTables }],
+              'Merestore tabel ' + tbl + ' (' + endIdx + ' / ' + rows.length + ' baris)...'
+            );
+            if (!res || !res.success) {
+              showToast('Gagal pada tabel ' + tbl + ': ' + ((res && res.message) || 'Error tidak diketahui'), 'error');
+              return;
+            }
+            totalRestored += (res.restoredRows || chunk.length);
+          }
+        }
+
+        showToast('Restore database (' + mode + ') berhasil! Total ' + totalRestored + ' baris dipulihkan. Memuat ulang...', 'success');
+        setTimeout(() => location.reload(), 1400);
       } catch (err) {
-        showToast('Gagal membaca file backup JSON: ' + (err && err.message ? err.message : String(err)), 'error');
+        showToast('Gagal merestore file backup JSON: ' + (err && err.message ? err.message : String(err)), 'error');
       }
     }
 
