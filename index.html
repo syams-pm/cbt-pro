@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <!-- SheetJS (xlsx) untuk Impor & Ekspor Excel Murni di Client-Side -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- JSZip untuk Impor/Template Word (.docx) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- MathJax 3 untuk Render Math Equation (LaTeX) dari Word & Editor -->
@@ -4116,16 +4117,31 @@
       `;
 
       openUniversalModal(questionId ? 'Edit Butir Soal' : 'Tambah Butir Soal Baru', body, footer, true);
-      window._editorCurrentOptions = JSON.parse(JSON.stringify(q.Options || []));
+      let initOpts = JSON.parse(JSON.stringify(q.Options || []));
+      if ((q.QuestionType === 'PG' || q.QuestionType === 'PGK') && initOpts.length === 0) {
+        initOpts = defaultOptLabels.map((lbl, idx) => ({
+          OptionLabel: lbl, OptionText: '', OptionImageURL: '', PairText: '', IsCorrect: idx === 0 ? 'TRUE' : 'FALSE'
+        }));
+      }
+      window._editorCurrentOptions = initOpts;
       renderEditorOptionsRows();
     }
 
     function handleEditorOptionCountChange(skipRender) {
+      if (typeof syncEditorDOMToOptionsState === 'function') syncEditorDOMToOptionsState();
       const sel = document.getElementById('mdlQOptionCount');
       const targetCnt = sel ? (parseInt(sel.value, 10) === 5 ? 5 : 4) : 4;
+      const cur = Array.isArray(window._editorCurrentOptions) ? window._editorCurrentOptions : [];
+      if (!skipRender && targetCnt === 4 && cur.length >= 5) {
+        const optE = cur[4] || {};
+        const hasContentE = Boolean(String(optE.OptionText || '').trim() || String(optE.OptionImageURL || '').trim());
+        if (hasContentE && !confirm('Opsi E pada soal ini sudah berisi teks/gambar. Yakin ingin mengubah ke 4 opsi dan menghapus Opsi E?')) {
+          if (sel) sel.value = '5';
+          return;
+        }
+      }
       localStorage.setItem('CBT_PRO_PG_OPT_COUNT', String(targetCnt));
       const labels = targetCnt === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
-      const cur = Array.isArray(window._editorCurrentOptions) ? window._editorCurrentOptions : [];
       const next = labels.map((lbl, idx) => {
         if (cur[idx]) return Object.assign({}, cur[idx], { OptionLabel: lbl });
         return { OptionLabel: lbl, OptionText: '', OptionImageURL: '', PairText: '', IsCorrect: 'FALSE' };
@@ -4157,7 +4173,7 @@
             OptionLabel: lbl, OptionText: '', OptionImageURL: '', PairText: '', IsCorrect: i === 0 ? 'TRUE' : 'FALSE'
           }));
         } else {
-          handleEditorOptionCountChange(true);
+          handleEditorOptionCountChange(false);
           return;
         }
       } else if (qType === 'MENJODOHKAN') {
@@ -4350,6 +4366,11 @@
           opt.imageMime = fData.mimeType;
         }
         finalOptions.push(opt);
+      }
+
+      if (qType === 'PG' && finalOptions.length < 4) {
+        showToast('Soal Pilihan Ganda (PG) wajib memiliki minimal 4 opsi jawaban (A-D).', 'warning');
+        return;
       }
 
       const payload = {
@@ -6877,20 +6898,11 @@
       if (isTch) {
         const srcTchId = document.getElementById('mdlSupTeacherSelect') ? document.getElementById('mdlSupTeacherSelect').value : '';
         if (!srcTchId) { showToast('Pilih guru terlebih dahulu dari dropdown.', 'warning'); return; }
-        if (pass) {
-          const tObj = (STATE.master.teachers || []).find(x => x.TeacherID === srcTchId);
-          if (tObj) {
-            await callBackend('saveTeacher', [STATE.token, {
-              TeacherID: srcTchId, FullName: name, NIP: tObj.NIP || '', Username: user, Password: pass, Phone: phone, SubjectIDs: tObj.SubjectIDs || ''
-            }], 'Memperbarui password guru pengawas...');
-          }
+        const tObj = (STATE.master.teachers || []).find(x => x.TeacherID === srcTchId);
+        if (tObj && String(tObj.Username || '').toLowerCase() === user.toLowerCase()) {
+          showToast('Username pengawas tidak boleh sama dengan username akun Guru (' + tObj.Username + '). Buat username baru!', 'warning');
+          return;
         }
-        cfg.proctors[user.toLowerCase()] = { RoomID: roomId, RoomName: rmObj ? rmObj.RoomName : 'Semua Ruang', isTeacher: true };
-        await persistV51Config(cfg, 'Menugaskan guru sebagai pengawas...');
-        closeUniversalModal();
-        showToast('Guru berhasil ditugaskan sebagai Pengawas Ruang!', 'success');
-        refreshTeacherData();
-        return;
       }
 
       if (!supId && !pass) { showToast('Password wajib diisi untuk pengawas baru (mode manual).', 'warning'); return; }
@@ -7142,8 +7154,12 @@
           'exam_questions', 'exam_participants', 'answers', 'results', 'cheat_logs'
         ];
 
+        const hasBackupQuestions = Array.isArray(parsed.tables.questions) && parsed.tables.questions.length > 0;
+        const hasBackupOptions = Array.isArray(parsed.tables.question_options) && parsed.tables.question_options.length > 0;
+        const keepOldOptions = Boolean(hasBackupQuestions && !hasBackupOptions);
+
         if (mode === 'REPLACE') {
-          const clrRes = await callBackend('importDatabaseRestore', [STATE.token, { mode: 'REPLACE', clearOnly: true, tables: {} }], 'Mengosongkan data lama...');
+          const clrRes = await callBackend('importDatabaseRestore', [STATE.token, { mode: 'REPLACE', clearOnly: true, keepQuestionOptions: keepOldOptions, tables: {} }], 'Mengosongkan data lama...');
           if (!clrRes || !clrRes.success) {
             showToast((clrRes && clrRes.message) ? clrRes.message : 'Gagal mengosongkan data lama.', 'error');
             return;
@@ -7174,6 +7190,7 @@
           }
         }
 
+        await callBackend('autoHealMissingOptions', [STATE.token], 'Memeriksa kelengkapan opsi soal...');
         showToast('Restore database (' + mode + ') berhasil! Total ' + totalRestored + ' baris dipulihkan. Memuat ulang...', 'success');
         setTimeout(() => location.reload(), 1400);
       } catch (err) {
@@ -8964,7 +8981,7 @@
       return '<svg xmlns="http:/' + '/www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total + '" width="' + sz + '" height="' + sz + '" style="display:block; background:#fff; border:1px solid #cbd5e1; border-radius:4px;">' + rects + '</svg>';
     }
 
-    /* --- SCANNER QR CODE LOGIN SISWA --- */
+    /* --- SCANNER QR CODE LOGIN SISWA (KOMPATIBEL DESKTOP WINDOWS/MAC & MOBILE) --- */
     window._qrLoginStream = null;
     window._qrLoginTimer = null;
 
@@ -9006,6 +9023,48 @@
       return true;
     }
 
+    async function decodeQrFromCanvasOrElement(sourceEl, w, h) {
+      if (typeof window.jsQR === 'function' && w > 0 && h > 0) {
+        try {
+          const c = document.createElement('canvas');
+          const scale = Math.min(1, 640 / Math.max(w, h));
+          const cw = Math.max(120, Math.round(w * scale));
+          const ch = Math.max(120, Math.round(h * scale));
+          c.width = cw;
+          c.height = ch;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(sourceEl, 0, 0, cw, ch);
+          const imgData = ctx.getImageData(0, 0, cw, ch);
+          const code = window.jsQR(imgData.data, cw, ch, { inversionAttempts: 'dontInvert' });
+          if (code && code.data) return code.data;
+        } catch (e) {}
+      }
+      if (typeof window.BarcodeDetector !== 'undefined') {
+        try {
+          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await detector.detect(sourceEl);
+          if (codes && codes.length > 0 && codes[0].rawValue) return codes[0].rawValue;
+        } catch (e) {}
+      }
+      return '';
+    }
+
+    async function acquireQrCameraStream() {
+      const tries = [
+        { video: { facingMode: { ideal: 'environment' } }, audio: false },
+        { video: true, audio: false }
+      ];
+      let lastErr = null;
+      for (let i = 0; i < tries.length; i++) {
+        try { return await navigator.mediaDevices.getUserMedia(tries[i]); }
+        catch (err) {
+          lastErr = err;
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) throw err;
+        }
+      }
+      throw lastErr || new Error('Kamera tidak tersedia');
+    }
+
     async function openQrLoginModal() {
       stopQrLoginScanner();
       const body = `
@@ -9036,30 +9095,25 @@
         if (statusEl) statusEl.textContent = 'Kamera tidak tersedia (gunakan HTTPS atau tombol Foto QR di bawah).';
         return;
       }
-      if (typeof window.BarcodeDetector === 'undefined') {
-        if (statusEl) statusEl.textContent = 'Browser ini belum mendukung pemindai QR otomatis. Gunakan Chrome/Edge terbaru atau login manual.';
+      if (typeof window.jsQR !== 'function' && typeof window.BarcodeDetector === 'undefined') {
+        if (statusEl) statusEl.textContent = 'Pustaka pemindai QR belum termuat. Pastikan koneksi/aset jsQR tersedia atau login manual.';
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        const stream = await acquireQrCameraStream();
         window._qrLoginStream = stream;
         if (vid) {
           vid.srcObject = stream;
           try { await vid.play(); } catch (e) {}
         }
         if (statusEl) statusEl.textContent = 'Kamera aktif — arahkan ke QR Code kartu siswa...';
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
         window._qrLoginTimer = setInterval(async () => {
-          if (!vid || vid.readyState < 2) return;
-          try {
-            const codes = await detector.detect(vid);
-            if (codes && codes.length > 0 && codes[0].rawValue) {
-              applyScannedQrPayload(codes[0].rawValue);
-            }
-          } catch (e) {}
-        }, 450);
+          if (!vid || vid.readyState < 2 || !vid.videoWidth) return;
+          const val = await decodeQrFromCanvasOrElement(vid, vid.videoWidth, vid.videoHeight);
+          if (val) applyScannedQrPayload(val);
+        }, 380);
       } catch (err) {
-        if (statusEl) statusEl.textContent = 'Izin kamera ditolak. Izinkan kamera atau gunakan tombol Foto QR di bawah.';
+        if (statusEl) statusEl.textContent = 'Izin kamera ditolak atau kamera tidak ditemukan. Gunakan tombol Pilih Gambar QR di bawah.';
       }
     }
 
@@ -9067,22 +9121,21 @@
       const file = ev.target && ev.target.files ? ev.target.files[0] : null;
       ev.target.value = '';
       if (!file) return;
-      if (typeof window.BarcodeDetector === 'undefined') {
-        showToast('Browser ini belum mendukung pembacaan QR otomatis. Silakan gunakan Chrome/Edge terbaru.', 'warning');
+      if (typeof window.jsQR !== 'function' && typeof window.BarcodeDetector === 'undefined') {
+        showToast('Pustaka pemindai QR belum termuat. Silakan login manual.', 'warning');
         return;
       }
-      try {
-        const bmp = await createImageBitmap(file);
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-        const codes = await detector.detect(bmp);
-        if (codes && codes.length > 0 && codes[0].rawValue) {
-          applyScannedQrPayload(codes[0].rawValue);
-        } else {
-          showToast('QR Code tidak terdeteksi pada gambar. Pastikan foto jelas dan tidak buram.', 'warning');
-        }
-      } catch (e) {
-        showToast('Gagal membaca gambar QR Code.', 'error');
-      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          const val = await decodeQrFromCanvasOrElement(img, img.width, img.height);
+          if (val) applyScannedQrPayload(val);
+          else showToast('QR Code tidak terdeteksi pada gambar. Pastikan foto jelas dan tidak buram.', 'warning');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     /* --- ZOOM IN / OUT SOAL UJIAN (KHUSUSNYA MODE MOBILE) --- */
@@ -9092,9 +9145,14 @@
       const clamped = Math.min(140, Math.max(70, pct));
       window._examZoomPct = clamped;
       localStorage.setItem('CBT_PRO_EXAM_ZOOM', String(clamped));
+      const factor = clamped / 100;
       const stage = document.querySelector('#examRunnerView .question-stage');
       if (stage) {
-        stage.style.fontSize = (clamped / 100) + 'em';
+        stage.style.fontSize = factor + 'em';
+      }
+      const qText = document.getElementById('runnerQuestionText');
+      if (qText) {
+        qText.style.fontSize = (15.5 * factor).toFixed(1) + 'px';
       }
       const lbl = document.getElementById('examZoomPctLabel');
       if (lbl) lbl.textContent = clamped + '%';
