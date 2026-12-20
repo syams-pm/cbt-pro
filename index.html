@@ -123,7 +123,7 @@
     /* ================= HALAMAN LOGIN ================= */
     .login-wrapper {
       min-height: 100vh;
-      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #0284c7 100%);
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 55%, var(--secondary) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -200,7 +200,7 @@
     }
     .sidebar-brand-text span {
       font-size: 11px;
-      color: #93c5fd;
+      color: rgba(255, 255, 255, 0.78);
       display: block;
       margin-top: 2px;
     }
@@ -213,7 +213,7 @@
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      color: #93c5fd;
+      color: rgba(255, 255, 255, 0.72);
       padding: 10px 12px 6px;
       font-weight: 700;
     }
@@ -658,7 +658,7 @@
       transition: all 0.15s;
     }
     .option-choice-card:hover {
-      border-color: #93c5fd;
+      border-color: var(--primary);
       background: #f8fafc;
     }
     .option-choice-card.selected {
@@ -933,7 +933,64 @@
       .page-header { flex-direction: column; align-items: flex-start !important; gap: 10px; }
       .content-container { padding: 14px !important; }
     }
+
+    body.dark-mode #studentDashboardView .topbar {
+      background: var(--primary-dark) !important;
+      color: #fff !important;
+    }
+    body.dark-mode .student-welcome-banner {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary)) !important;
+      color: #fff !important;
+    }
+    body.dark-mode .option-choice-card:hover {
+      background: rgba(255, 255, 255, 0.05) !important;
+    }
     @media print { .v60-theme-bar { display: none !important; } }
+
+
+    .question-stage, .question-stage .q-text-content, .option-choice-card {
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+      word-break: break-word;
+    }
+    .question-stage img { max-width: 100%; height: auto; }
+    .exam-zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.14);
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+    .exam-zoom-controls button {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .exam-zoom-controls button:hover { background: rgba(255,255,255,0.32); }
+    .settings-group-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+      background: var(--bg-body);
+    }
+    .settings-group-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
   </style>
 </head>
@@ -971,14 +1028,14 @@
           <svg viewBox="0 0 320 220" style="width:100%; max-width:290px; height:auto; margin-bottom:16px; filter:drop-shadow(0 12px 24px rgba(0,0,0,0.22));" xmlns="http://www.w3.org/2000/svg">
             <rect x="28" y="24" width="264" height="156" rx="16" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
             <rect x="44" y="42" width="232" height="118" rx="10" fill="#ffffff" fill-opacity="0.95"/>
-            <rect x="60" y="58" width="120" height="10" rx="5" fill="#2563eb"/>
+            <rect x="60" y="58" width="120" height="10" rx="5" style="fill:var(--primary);"/>
             <rect x="60" y="76" width="196" height="7" rx="3.5" fill="#cbd5e1"/>
             <rect x="60" y="90" width="160" height="7" rx="3.5" fill="#cbd5e1"/>
             <circle cx="70" cy="116" r="7" fill="#10b981"/>
             <rect x="86" y="112" width="90" height="8" rx="4" fill="#64748b"/>
             <circle cx="70" cy="136" r="7" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
             <rect x="86" y="132" width="110" height="8" rx="4" fill="#94a3b8"/>
-            <rect x="206" y="114" width="54" height="28" rx="8" fill="#2563eb"/>
+            <rect x="206" y="114" width="54" height="28" rx="8" style="fill:var(--primary);"/>
             <text x="233" y="132" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="sans-serif">CBT 6.0</text>
             <rect x="112" y="184" width="96" height="10" rx="5" fill="#ffffff" fill-opacity="0.8"/>
           </svg>
@@ -1010,6 +1067,9 @@
           </div>
           <button type="submit" class="btn btn-primary btn-block" style="padding:12px; font-size:15px; margin-top:8px;">
             <i class="fa-solid fa-right-to-bracket"></i> Masuk Aplikasi
+          </button>
+          <button type="button" class="btn btn-outline btn-block" style="padding:10px; font-size:14px; margin-top:8px;" onclick="openQrLoginModal()">
+            <i class="fa-solid fa-qrcode"></i> Login dengan QR Code Kartu Siswa
           </button>
         </form>
         <div style="margin-top:12px; text-align:center;">
@@ -1046,7 +1106,7 @@
           <i class="fa-solid fa-chart-pie"></i> Dashboard Utama
         </button>
         <button class="nav-btn" data-tab="tabSettings" onclick="switchTeacherTab('tabSettings')">
-          <i class="fa-solid fa-school"></i> Identitas Sekolah
+          <i class="fa-solid fa-sliders"></i> Pengaturan Umum
         </button>
 
         <div class="nav-section-label">Data Master</div>
@@ -1060,7 +1120,7 @@
           <i class="fa-solid fa-door-open"></i> Data Kelas
         </button>
         <button class="nav-btn" data-tab="tabStudents" onclick="switchTeacherTab('tabStudents')">
-          <i class="fa-solid fa-user-graduate"></i> Data Siswa & Impor
+          <i class="fa-solid fa-user-graduate"></i> Data Siswa
         </button>
         <button class="nav-btn" data-tab="tabRooms" onclick="switchTeacherTab('tabRooms')">
           <i class="fa-solid fa-building-user"></i> Ruang & Pengawas
@@ -1204,101 +1264,59 @@
         <section id="tabSettings" class="teacher-tab hidden">
           <div class="page-header">
             <div class="page-title">
-              <h1>Pengaturan Identitas Sekolah</h1>
-              <p>Identitas ini ditampilkan pada halaman login, dashboard, kartu ujian, dan kop laporan cetak.</p>
+              <h1>Pengaturan Umum</h1>
+              <p>Kelola identitas sekolah &amp; logo, kop surat dokumen cetak, serta tampilan &amp; keamanan halaman login.</p>
             </div>
           </div>
 
           <div class="card">
             <form id="schoolSettingsForm" onsubmit="handleSaveSchoolSettings(event)">
-              <div class="form-grid">
-                <div class="form-group">
-                  <label>Nama Sekolah *</label>
-                  <input type="text" id="setSchoolName" class="form-control" required>
-                </div>
-                <div class="form-group">
-                  <label>Tahun Pelajaran *</label>
-                  <input type="text" id="setAcademicYear" class="form-control" placeholder="2026/2027" required>
-                </div>
-                <div class="form-group">
-                  <label>Semester *</label>
-                  <select id="setSemester" class="form-control">
-                    <option value="Ganjil">Ganjil</option>
-                    <option value="Genap">Genap</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Zona Waktu Sekolah *</label>
-                  <select id="setTimezone" class="form-control">
-                    <option value="WIB">WIB (Asia/Jakarta - UTC+7)</option>
-                    <option value="WITA">WITA (Asia/Makassar - UTC+8)</option>
-                    <option value="WIT">WIT (Asia/Jayapura - UTC+9)</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Nama Kepala Sekolah *</label>
-                  <input type="text" id="setPrincipalName" class="form-control" required>
-                </div>
-                <div class="form-group">
-                  <label>NIP Kepala Sekolah</label>
-                  <input type="text" id="setPrincipalNip" class="form-control">
-                </div>
-                <div class="form-group">
-                  <label>URL Logo Sekolah (atau Upload File di Bawah)</label>
-                  <input type="text" id="setSchoolLogoUrl" class="form-control">
+              <div class="settings-group-box">
+                <div class="settings-group-title"><i class="fa-solid fa-school"></i> 1. Identitas Sekolah &amp; Logo</div>
+                <div class="form-grid">
+                  <div class="form-group"><label>Nama Sekolah *</label><input type="text" id="setSchoolName" class="form-control" required></div>
+                  <div class="form-group"><label>Tahun Pelajaran *</label><input type="text" id="setAcademicYear" class="form-control" placeholder="2026/2027" required></div>
+                  <div class="form-group"><label>Semester *</label><select id="setSemester" class="form-control"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select></div>
+                  <div class="form-group"><label>Zona Waktu Sekolah *</label><select id="setTimezone" class="form-control"><option value="WIB">WIB (Asia/Jakarta - UTC+7)</option><option value="WITA">WITA (Asia/Makassar - UTC+8)</option><option value="WIT">WIT (Asia/Jayapura - UTC+9)</option></select></div>
+                  <div class="form-group"><label>Nama Kepala Sekolah *</label><input type="text" id="setPrincipalName" class="form-control" required></div>
+                  <div class="form-group"><label>NIP Kepala Sekolah</label><input type="text" id="setPrincipalNip" class="form-control"></div>
+                  <div class="form-group"><label>Alamat Lengkap Sekolah</label><input type="text" id="setSchoolAddress" class="form-control"></div>
+                  <div class="form-group"><label>Kota / Kabupaten (Untuk Tanggal Tanda Tangan Surat)</label><input type="text" id="setSchoolCity" class="form-control" placeholder="Contoh: Tanjung Jabung Timur"></div>
+                  <div class="form-group"><label>URL Logo Sekolah (atau Unggah File di Samping)</label><input type="text" id="setSchoolLogoUrl" class="form-control"></div>
+                  <div class="form-group"><label>Unggah Logo Sekolah Baru (PNG/JPG)</label><input type="file" id="setLogoFileInput" class="form-control" accept="image/*"></div>
                 </div>
               </div>
-              <div class="form-grid">
-                <div class="form-group">
-                  <label>Alamat Lengkap Sekolah</label>
-                  <input type="text" id="setSchoolAddress" class="form-control">
-                </div>
-                <div class="form-group">
-                  <label>Kota / Kabupaten (Untuk Tanggal Tanda Tangan Surat)</label>
-                  <input type="text" id="setSchoolCity" class="form-control" placeholder="Contoh: Tanjung Jabung Timur">
-                </div>
-                <div class="form-group">
-                  <label>Kode Pemulihan Lupa Password Admin (Opsional)</label>
-                  <input type="text" id="setAdminRecoveryCode" class="form-control" placeholder="Kosongkan jika tetap (Default: NIP Kepsek / CBTPRO-ADMIN-RESET)">
-                </div>
-                <div class="form-group">
-                  <label>Gambar Sisi Kiri Halaman Login (URL / Kosongkan = Default)</label>
-                  <input type="text" id="setLoginBannerUrl" class="form-control" placeholder="Kosongkan untuk ilustrasi ujian bawaan">
-                </div>
-                <div class="form-group">
-                  <label>Atau Unggah Gambar Halaman Login (PNG/JPG)</label>
-                  <input type="file" id="setLoginBannerFile" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+
+              <div class="settings-group-box">
+                <div class="settings-group-title"><i class="fa-solid fa-file-lines"></i> 2. KOP Surat Dokumen Cetak</div>
+                <div class="form-grid">
+                  <div class="form-group" style="margin-bottom:0;"><label>Mode Kop Surat Dokumen Cetak</label><select id="setLetterheadMode" class="form-control"><option value="STANDARD">Standar (Logo + Teks Identitas Sekolah)</option><option value="CUSTOM_IMAGE">Kop Surat Custom (Gambar Kop Full-Width)</option></select></div>
+                  <div class="form-group" style="margin-bottom:0;"><label>URL Gambar Kop Surat Custom (Opsional)</label><input type="text" id="setLetterheadUrl" class="form-control" placeholder="uploads/... atau https://..."></div>
+                  <div class="form-group" style="margin-bottom:0;"><label>Upload Gambar Kop Surat Custom (PNG/JPG)</label><input type="file" id="setLetterheadFileInput" class="form-control" accept="image/*"></div>
                 </div>
               </div>
-              <div class="form-grid" style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:15px;">
-                <div class="form-group" style="margin:0;">
-                  <label>Mode Kop Surat Dokumen Cetak</label>
-                  <select id="setLetterheadMode" class="form-control">
-                    <option value="STANDARD">Standar (Logo + Teks Identitas Sekolah)</option>
-                    <option value="CUSTOM_IMAGE">Kop Surat Custom (Gambar Kop Full-Width)</option>
-                  </select>
-                </div>
-                <div class="form-group" style="margin:0;">
-                  <label>URL Gambar Kop Surat Custom (Opsional)</label>
-                  <input type="text" id="setLetterheadUrl" class="form-control" placeholder="https://...">
-                </div>
-                <div class="form-group" style="margin:0;">
-                  <label>Upload Gambar Kop Surat Custom ke Supabase Storage (PNG/JPG)</label>
-                  <input type="file" id="setLetterheadFileInput" class="form-control" accept="image/*">
+
+              <div class="settings-group-box">
+                <div class="settings-group-title"><i class="fa-solid fa-right-to-bracket"></i> 3. Halaman Login &amp; Keamanan Admin</div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label>Kode Pemulihan Lupa Password Admin *</label>
+                    <input type="text" id="setAdminRecoveryCode" class="form-control" placeholder="Wajib diisi (Contoh: CBTPRO-2026-AMAN)" required>
+                    <small style="color:var(--text-muted);">Wajib diisi sebagai kode keamanan untuk reset password Admin jika lupa.</small>
+                  </div>
+                  <div class="form-group"><label>Gambar Sisi Kiri Halaman Login (URL / Kosongkan = Default)</label><input type="text" id="setLoginBannerUrl" class="form-control" placeholder="Kosongkan untuk ilustrasi ujian bawaan"></div>
+                  <div class="form-group"><label>Atau Unggah Gambar Halaman Login (PNG/JPG)</label><input type="file" id="setLoginBannerFile" class="form-control" accept=".png,.jpg,.jpeg,.webp"></div>
                 </div>
               </div>
-              <div class="form-group">
-                <label>Unggah Logo Baru dari Komputer (PNG/JPG - Tersimpan Otomatis ke Supabase Storage)</label>
-                <input type="file" id="setLogoFileInput" class="form-control" accept="image/*">
-              </div>
+
               <div style="margin-top:16px;">
                 <button type="submit" class="btn btn-primary">
-                  <i class="fa-solid fa-floppy-disk"></i> Simpan Identitas Sekolah
+                  <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Umum
                 </button>
               </div>
             </form>
           </div>
-                  </section>
+        </section>
 
         <!-- ==================== TAB 3: DATA GURU ==================== -->
         <section id="tabTeachers" class="teacher-tab hidden">
@@ -1547,6 +1565,14 @@
           </div>
 
           <div class="card">
+            <div class="admin-only-action" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+              <select id="filterBankSubject" class="form-control" style="max-width:240px;" onchange="renderBanksTable()">
+                <option value="">-- Semua Mata Pelajaran --</option>
+              </select>
+              <select id="filterBankGrade" class="form-control" style="max-width:200px;" onchange="renderBanksTable()">
+                <option value="">-- Semua Tingkat Kelas --</option>
+              </select>
+            </div>
             <div class="table-responsive">
               <table class="data-table">
                 <thead>
@@ -1726,6 +1752,11 @@
           </div>
 
           <div class="card">
+            <div class="admin-only-action" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+              <select id="filterExamClass" class="form-control" style="max-width:240px;" onchange="renderExamsTable()">
+                <option value="">-- Semua Kelas --</option>
+              </select>
+            </div>
             <div class="table-responsive">
               <table class="data-table">
                 <thead>
@@ -2147,6 +2178,20 @@
               <div class="form-group"><label>Link Ujian pada Kartu (Opsional)</label><input type="url" id="printCardExamUrl" class="form-control" placeholder="https://username.github.io/cbt-pro"></div>
               <div class="form-group"><label>Atau Ambil Link dari Jadwal Ujian</label><select id="printCardExamSelect" class="form-control"><option value="">-- Tidak menampilkan link --</option></select></div>
             </div>
+            <div class="form-grid" style="background:var(--bg-body); padding:12px; border:1px solid var(--border); border-radius:8px; margin-bottom:14px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Kop Kartu — Judul Baris 1</label>
+                <input type="text" id="printCardHeaderLine1" class="form-control" value="KARTU PESERTA UJIAN CBT" placeholder="KARTU PESERTA UJIAN CBT">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Kop Kartu — Baris 2 (Kosongkan = Nama Sekolah)</label>
+                <input type="text" id="printCardHeaderLine2" class="form-control" placeholder="Otomatis Nama Sekolah">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Kop Kartu — Subjudul / Nama Kegiatan (Opsional)</label>
+                <input type="text" id="printCardHeaderSub" class="form-control" placeholder="Contoh: PENILAIAN SUMATIF AKHIR SEMESTER">
+              </div>
+            </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <button class="btn btn-primary" onclick="previewPrintExamCards()"><i class="fa-solid fa-eye"></i> Tampilkan Pratinjau Kartu</button>
               <button class="btn btn-warning" onclick="resetAndPreviewExamCards()"><i class="fa-solid fa-key"></i> Buat Password Acak Baru &amp; Pratinjau</button>
@@ -2270,7 +2315,7 @@
         <img id="studentTopLogo" src="https://cdn-icons-png.flaticon.com/512/3135/3135755.png" alt="Logo" style="width:38px; height:38px; border-radius:8px; background:#fff; padding:3px;">
         <div>
           <div id="studentTopSchool" style="font-weight:800; font-size:15px;">CBT PRO SEKOLAH</div>
-          <div id="studentTopSub" style="font-size:11.5px; color:#93c5fd;">Portal Peserta Ujian &bull; CBT Pro v6.0</div>
+          <div id="studentTopSub" style="font-size:11.5px; color:rgba(255,255,255,0.82);">Portal Peserta Ujian &bull; CBT Pro v6.0</div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:12px;">
@@ -2285,9 +2330,9 @@
     </header>
 
     <div class="content-container" style="max-width:1140px;">
-      <div class="card" style="background:linear-gradient(135deg, #1e3a8a, #1d4ed8); color:#fff; border:none;">
+      <div class="card student-welcome-banner" style="background:linear-gradient(135deg, var(--primary-dark), var(--primary)); color:#fff; border:none;">
         <h2 id="studentWelcomeTitle" style="font-size:20px; font-weight:800; margin-bottom:4px;">Selamat Datang, Peserta!</h2>
-        <p id="studentWelcomeMeta" style="font-size:13.5px; color:#dbeafe;">Pastikan koneksi internet stabil dan periksa jadwal ujian yang tersedia untuk kelas Anda di bawah ini.</p>
+        <p id="studentWelcomeMeta" style="font-size:13.5px; color:rgba(255,255,255,0.88);">Pastikan koneksi internet stabil dan periksa jadwal ujian yang tersedia untuk kelas Anda di bawah ini.</p>
       </div>
 
       <div class="card">
@@ -2328,9 +2373,14 @@
     <header class="exam-header">
       <div>
         <div id="runnerExamTitle" style="font-size:16px; font-weight:800;">UJIAN SEKOLAH</div>
-        <div id="runnerStudentIdentity" style="font-size:12px; color:#bfdbfe;">Peserta: -</div>
+        <div id="runnerStudentIdentity" style="font-size:12px; color:rgba(255,255,255,0.85);">Peserta: -</div>
       </div>
       <div style="display:flex; align-items:center; gap:14px;">
+        <div class="exam-zoom-controls" title="Perbesar / Perkecil Teks Soal">
+          <button type="button" onclick="adjustExamQuestionZoom(-10)" title="Perkecil Teks">A-</button>
+          <button type="button" id="examZoomPctLabel" onclick="adjustExamQuestionZoom(0)" title="Reset 100%">100%</button>
+          <button type="button" onclick="adjustExamQuestionZoom(10)" title="Perbesar Teks">A+</button>
+        </div>
         <div id="cheatWarningBadge" class="hidden" style="font-size:12px; background:#fef3c7; color:#92400e; font-weight:700; padding:6px 12px; border-radius:8px;">
           <i class="fa-solid fa-triangle-exclamation"></i> Peringatan Pindah Tab: <span id="cheatBadgeCount">0</span>x
         </div>
@@ -3129,6 +3179,7 @@
       document.getElementById('statActiveExams').textContent = res.stats.activeExams;
 
       populateDropdownFilters();
+      populateAdminBankAndExamFilters();
       renderDashboardExamsTable();
       renderTeachersTable();
       renderSubjectsTable();
@@ -3307,7 +3358,7 @@
             <td>${escapeHtml(t.Phone || '-')}</td>
             <td>
               <button class="btn btn-outline btn-sm" onclick="openTeacherModal('${t.TeacherID}')"><i class="fa-solid fa-pen"></i></button>
-              <button class="btn btn-danger btn-sm" onclick="confirmDeleteTeacher('${t.TeacherID}', '${escapeHtml(t.FullName)}')"><i class="fa-solid fa-trash"></i></button>
+              ${(String(t.Username || '').toLowerCase() === 'admin' || t.TeacherID === 'TCH-ADMIN01') ? '' : `<button class="btn btn-danger btn-sm" onclick="confirmDeleteTeacher('${t.TeacherID}', '${escapeHtml(t.FullName)}')"><i class="fa-solid fa-trash"></i></button>`}
             </td>
           </tr>
         `;
@@ -3587,7 +3638,7 @@
           <td>${escapeHtml(s.FullName)}</td>
           <td><span class="badge badge-blue">${escapeHtml(s.ClassName)}</span></td>
           <td>${escapeHtml(s.Username)}</td>
-          ${showPw ? `<td><code style="font-weight:700; color:var(--primary-dark);">${escapeHtml(s.PlainPassword || '(Belum tercatat)')}</code></td>` : ''}
+          ${showPw ? `<td><code style="font-weight:700; color:var(--primary-dark);">${escapeHtml(s.PlainPassword || s.NIS || '-')}</code></td>` : ''}
           <td>${s.IsLoggedIn ? '<span class="badge badge-green">Aktif / Terkunci</span>' : '<span class="badge badge-gray">Offline</span>'}</td>
           <td>
             <button class="btn btn-warning btn-sm" onclick="handleResetStudentLogin('${s.StudentID}', '${escapeHtml(s.FullName)}')" title="Reset Login Siswa"><i class="fa-solid fa-unlock-keyhole"></i></button>
@@ -3737,11 +3788,18 @@
     /* ================= CRUD 5: BANK SOAL ================= */
     function renderBanksTable() {
       const tbody = document.getElementById('banksTableBody');
-      if (STATE.master.banks.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px;">Belum ada Bank Soal. Buat Bank Soal terlebih dahulu.</td></tr>';
+      const fSubj = document.getElementById('filterBankSubject') ? document.getElementById('filterBankSubject').value : '';
+      const fGrade = document.getElementById('filterBankGrade') ? document.getElementById('filterBankGrade').value : '';
+      const list = (STATE.master.banks || []).filter(b => {
+        if (fSubj && String(b.SubjectID) !== String(fSubj)) return false;
+        if (fGrade && String(b.ClassLevel) !== String(fGrade)) return false;
+        return true;
+      });
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px;">Belum ada Bank Soal sesuai filter.</td></tr>';
         return;
       }
-      tbody.innerHTML = STATE.master.banks.map(b => `
+      tbody.innerHTML = list.map(b => `
         <tr>
           <td><strong>${escapeHtml(b.BankTitle)}</strong></td>
           <td><span class="badge badge-blue">${escapeHtml(b.SubjectName)}</span></td>
@@ -4678,7 +4736,17 @@
       const clsMap = {};
       STATE.master.classes.forEach(c => { clsMap[c.ClassID] = c.ClassName; });
 
-      tbody.innerHTML = STATE.master.exams.map(ex => {
+      const fCls = document.getElementById('filterExamClass') ? document.getElementById('filterExamClass').value : '';
+      const filteredExams = (STATE.master.exams || []).filter(ex => {
+        if (!fCls) return true;
+        const cids = String(ex.ClassIDs || '').split(',').map(x => x.trim());
+        return cids.includes(String(fCls)) || cids.includes('ALL');
+      });
+      if (filteredExams.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px;">Tidak ada jadwal ujian untuk kelas terpilih.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filteredExams.map(ex => {
         const clsNames = String(ex.ClassIDs || '').split(',').map(id => clsMap[id.trim()] || id).join(', ');
         return `
           <tr>
@@ -5387,7 +5455,7 @@
           }
 
           return `
-            <div style="border:1px solid var(--border); border-radius:12px; padding:18px; background:#fff; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+            <div style="border:1px solid var(--border); border-radius:12px; padding:18px; background:var(--bg-card); display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
               <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <span class="badge badge-blue">${escapeHtml(ex.SubjectName)}</span>
@@ -5433,6 +5501,9 @@
 
     function promptStartExam(examId, hasToken, isResume) {
       if (isResume) {
+        if ((typeof parseV51Config === 'function' ? parseV51Config().sec !== 0 : true)) {
+          tryRequestFullscreenSync();
+        }
         launchExamSession(examId, '');
         return;
       }
@@ -5471,6 +5542,9 @@
         }
       }
       closeUniversalModal();
+      if ((typeof parseV51Config === 'function' ? parseV51Config().sec !== 0 : true)) {
+        tryRequestFullscreenSync();
+      }
       launchExamSession(examId, tokenVal);
     }
 
@@ -5520,6 +5594,7 @@
       }
 
       startExamCountdownTimer();
+      applyExamQuestionZoom(window._examZoomPct || 100);
       renderCurrentExamQuestion();
       renderExamNavGrid();
     }
@@ -5998,12 +6073,48 @@
     let _examDevtoolsOpen = false;
     let _examDevtoolsTimer = null;
 
+    function isBrowserFullscreenSupported() {
+      const el = document.documentElement;
+      const hasMethod = Boolean(el && (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen));
+      const enabled = (document.fullscreenEnabled !== false) && (document.webkitFullscreenEnabled !== false);
+      return hasMethod && enabled;
+    }
+
+    function isCurrentlyFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    }
+
+    function tryRequestFullscreenSync() {
+      if (!isBrowserFullscreenSupported() || isCurrentlyFullscreen()) return;
+      const el = document.documentElement;
+      try {
+        let p = null;
+        if (el.requestFullscreen) p = el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
+        else if (el.msRequestFullscreen) p = el.msRequestFullscreen();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+    }
+
     async function activateExamSecurityV5() {
       const el = document.documentElement;
       try {
-        if (el.requestFullscreen) await el.requestFullscreen();
-        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        if (!isCurrentlyFullscreen()) {
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+          else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+        }
       } catch (e) {}
+      setTimeout(() => {
+        if (_cheatListenerActive && isBrowserFullscreenSupported() && !isCurrentlyFullscreen()) {
+          const ov = document.getElementById('examFsLockOverlay');
+          const tEl = document.getElementById('fsLockTitle');
+          const dEl = document.getElementById('fsLockDesc');
+          if (tEl) tEl.textContent = 'Wajib Mode Layar Penuh';
+          if (dEl) dEl.textContent = 'Ujian ini mewajibkan mode layar penuh (Fullscreen). Klik tombol di bawah untuk mengaktifkan layar penuh dan mulai mengerjakan soal.';
+          if (ov) ov.classList.remove('hidden');
+        }
+      }, 280);
       setTimeout(() => {
         _examBaseWidth = window.innerWidth;
         _examBaseHeight = window.innerHeight;
@@ -6039,22 +6150,43 @@
 
     async function reenterExamFullscreen() {
       const el = document.documentElement;
+      const ov = document.getElementById('examFsLockOverlay');
+      let fsErr = false;
       try {
         if (el.requestFullscreen) await el.requestFullscreen();
         else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-      } catch (e) {}
-      const ov = document.getElementById('examFsLockOverlay');
-      if (ov) ov.classList.add('hidden');
-      document.body.classList.remove('privacy-blur');
+        else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+      } catch (e) {
+        fsErr = true;
+      }
+      setTimeout(() => {
+        if (isCurrentlyFullscreen()) {
+          if (ov) ov.classList.add('hidden');
+          document.body.classList.remove('privacy-blur');
+        } else if (fsErr || !isBrowserFullscreenSupported()) {
+          if (ov) ov.classList.add('hidden');
+          document.body.classList.remove('privacy-blur');
+          showToast('Browser atau iframe membatasi mode Fullscreen penuh; pengawasan pindah tab tetap aktif.', 'warning');
+        } else {
+          showToast('Mode layar penuh belum aktif. Klik sekali lagi tombol Kembali ke Layar Penuh.', 'warning');
+        }
+      }, 150);
     }
 
     function onExamFullscreenChange() {
       if (!_cheatListenerActive) return;
-      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const isFs = isCurrentlyFullscreen();
+      const ov = document.getElementById('examFsLockOverlay');
       if (!isFs) {
+        const tEl = document.getElementById('fsLockTitle');
+        const dEl = document.getElementById('fsLockDesc');
+        if (tEl) tEl.textContent = 'Mode Layar Penuh Terputus!';
+        if (dEl) dEl.textContent = 'Anda keluar dari mode layar penuh. Pelanggaran telah dicatat. Klik tombol di bawah untuk kembali ke mode layar penuh.';
         handleExamCheatEvent('KELUAR_FULLSCREEN');
-        const ov = document.getElementById('examFsLockOverlay');
         if (ov) ov.classList.remove('hidden');
+      } else {
+        if (ov) ov.classList.add('hidden');
+        document.body.classList.remove('privacy-blur');
       }
     }
     document.addEventListener('fullscreenchange', onExamFullscreenChange);
@@ -6507,8 +6639,11 @@
             <input type="text" id="mdlRoomName" class="form-control" value="${escapeHtml(r.RoomName || '')}" placeholder="Contoh: Ruang 01 / Lab Komputer 1" required>
           </div>
           <div class="form-group">
-            <label>Kapasitas Peserta</label>
-            <input type="number" id="mdlRoomCap" class="form-control" value="${r.Capacity || 40}" min="1">
+            <label>Jumlah Peserta di Ruang (Otomatis)</label>
+            <div id="mdlRoomCapLabel" class="form-control" style="background:var(--primary-light); color:var(--primary-dark); font-weight:800; display:flex; align-items:center; gap:8px;">
+              <i class="fa-solid fa-users"></i> <span id="mdlRoomCapNum">${r.Capacity || 0}</span> Peserta
+            </div>
+            <input type="hidden" id="mdlRoomCap" value="${r.Capacity || 0}">
           </div>
         </div>
         <div class="form-group">
@@ -6658,6 +6793,9 @@
           </div>
           <div id="mdlSupTeacherPickerBox" class="hidden" style="margin-top:10px;">
             <select id="mdlSupTeacherSelect" class="form-control" onchange="onSelectSupervisorTeacher()">${tchOpts}</select>
+            <div id="mdlSupTeacherWarn" class="hidden" style="margin-top:8px; padding:8px 10px; border-radius:6px; background:var(--warning-light); color:#92400e; font-size:12px; font-weight:600;">
+              <i class="fa-solid fa-triangle-exclamation"></i> Penting: Buat <strong>Username</strong> dan <strong>Password</strong> baru yang <strong>TIDAK SAMA</strong> dengan akun Guru tersebut agar tidak terjadi kesalahan login.
+            </div>
           </div>
         </div>` : ''}
         <div class="form-grid">
@@ -6713,8 +6851,13 @@
       const t = (STATE.master.teachers || []).find(x => x.TeacherID === tid);
       if (!t) return;
       document.getElementById('mdlSupName').value = t.FullName || '';
-      document.getElementById('mdlSupUser').value = t.Username || '';
       document.getElementById('mdlSupPhone').value = t.Phone || '';
+      const uEl = document.getElementById('mdlSupUser');
+      const pEl = document.getElementById('mdlSupPass');
+      if (uEl) { uEl.value = ''; uEl.readOnly = false; uEl.placeholder = 'Buat username BARU (jangan sama dgn ' + (t.Username || 'guru') + ')'; }
+      if (pEl) { pEl.value = ''; pEl.placeholder = 'Buat password BARU (jangan sama dgn password guru)'; }
+      const note = document.getElementById('mdlSupTeacherWarn');
+      if (note) note.classList.remove('hidden');
     }
 
     async function submitSupervisorModal(supId, oldUsername) {
@@ -6854,6 +6997,12 @@
       const selectedCls = Array.from(document.querySelectorAll('input[name="' + clsNameAttr + '"]:checked')).map(el => String(el.value));
       if (selectedCls.length === 0) {
         wrapper.classList.add('hidden');
+        if (!isExam) {
+          const capInp = document.getElementById('mdlRoomCap');
+          const capNum = document.getElementById('mdlRoomCapNum');
+          if (capInp) capInp.value = 0;
+          if (capNum) capNum.textContent = 0;
+        }
         return;
       }
       wrapper.classList.remove('hidden');
@@ -6863,6 +7012,12 @@
       const visibleStus = allStus.filter(s => !q || String(s.FullName).toLowerCase().includes(q) || String(s.NIS).toLowerCase().includes(q) || String(s.ClassName).toLowerCase().includes(q));
       const activeCnt = allStus.filter(s => !exclSet.has(String(s.StudentID))).length;
       if (countEl) countEl.textContent = activeCnt + ' / ' + allStus.length;
+      if (!isExam) {
+        const capInp = document.getElementById('mdlRoomCap');
+        const capNum = document.getElementById('mdlRoomCapNum');
+        if (capInp) capInp.value = activeCnt;
+        if (capNum) capNum.textContent = activeCnt;
+      }
 
       if (visibleStus.length === 0) {
         box.innerHTML = '<div style="grid-column:1/-1; color:var(--text-muted); padding:6px;">Tidak ada siswa pada kelas yang dipilih.</div>';
@@ -7314,7 +7469,7 @@
 
       const showSign = document.getElementById('printIncludePrincipalSign') ? document.getElementById('printIncludePrincipalSign').checked : true;
       const html = `<div class="print-card-grid">` + list.map(st => {
-        const displayPw = credentialMap[st.StudentID] || st.PlainPassword || '(Belum tercatat)';
+        const displayPw = credentialMap[st.StudentID] || st.PlainPassword || st.NIS || '-';
         return `
         <div class="exam-card-item">
           <div style="display:flex; align-items:center; gap:10px; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
@@ -7873,12 +8028,12 @@
   
     /* ================= CBT PRO v6.0 CORE FUNCTIONS (GAS SAFE) ================= */
     const V60_THEMES = {
-      blue:    { primary: '#2563eb', dark: '#1e3a8a', light: '#eff6ff' },
-      emerald: { primary: '#059669', dark: '#065f46', light: '#ecfdf5' },
-      purple:  { primary: '#7c3aed', dark: '#4c1d95', light: '#f5f3ff' },
-      rose:    { primary: '#e11d48', dark: '#881337', light: '#fff1f2' },
-      amber:   { primary: '#d97706', dark: '#78350f', light: '#fffbeb' },
-      teal:    { primary: '#0d9488', dark: '#115e59', light: '#f0fdfa' }
+      blue:    { primary: '#2563eb', dark: '#1e3a8a', secondary: '#0284c7', light: '#eff6ff', darkLight: 'rgba(37, 99, 235, 0.22)' },
+      emerald: { primary: '#059669', dark: '#065f46', secondary: '#10b981', light: '#ecfdf5', darkLight: 'rgba(5, 150, 105, 0.22)' },
+      purple:  { primary: '#7c3aed', dark: '#4c1d95', secondary: '#a855f7', light: '#f5f3ff', darkLight: 'rgba(124, 58, 237, 0.22)' },
+      rose:    { primary: '#e11d48', dark: '#881337', secondary: '#f43f5e', light: '#fff1f2', darkLight: 'rgba(225, 29, 72, 0.22)' },
+      amber:   { primary: '#d97706', dark: '#78350f', secondary: '#f59e0b', light: '#fffbeb', darkLight: 'rgba(217, 119, 6, 0.22)' },
+      teal:    { primary: '#0d9488', dark: '#115e59', secondary: '#14b8a6', light: '#f0fdfa', darkLight: 'rgba(13, 148, 136, 0.22)' }
     };
 
     function applySavedThemeAndDarkMode() {
@@ -7901,7 +8056,12 @@
       const root = document.documentElement;
       root.style.setProperty('--primary', pal.primary);
       root.style.setProperty('--primary-dark', pal.dark);
-      if (!document.body.classList.contains('dark-mode')) root.style.setProperty('--primary-light', pal.light);
+      root.style.setProperty('--secondary', pal.secondary || pal.primary);
+      if (document.body.classList.contains('dark-mode')) {
+        root.style.setProperty('--primary-light', pal.darkLight || 'rgba(59, 130, 246, 0.22)');
+      } else {
+        root.style.setProperty('--primary-light', pal.light);
+      }
       localStorage.setItem('CBT_PRO_THEME_COLOR', name);
       document.querySelectorAll('.v60-theme-dot').forEach(el => {
         el.classList.toggle('active', el.getAttribute('data-theme') === name);
@@ -8110,6 +8270,22 @@
       `).join('');
     }
 
+    function formatIndoDayDate(dateStr) {
+      const raw = String(dateStr || '').trim();
+      if (!raw) return '-';
+      const parts = raw.substring(0, 10).split('-');
+      if (parts.length !== 3) return raw;
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return raw;
+      const dt = new Date(y, m - 1, d);
+      if (isNaN(dt.getTime())) return raw;
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      return days[dt.getDay()] + ', ' + d + ' ' + months[m - 1] + ' ' + y;
+    }
+
     function previewPrintExamSchedule() {
       const ids = Array.from(document.querySelectorAll('input[name="printSchedChk"]:checked')).map(el => el.value);
       if (ids.length === 0) { showToast('Pilih minimal 1 jadwal ujian.', 'warning'); return; }
@@ -8144,7 +8320,7 @@
             <tbody>${exams.map((ex, i) => `
               <tr>
                 <td style="border:1px solid #000; padding:7px; text-align:center;">${i + 1}</td>
-                <td style="border:1px solid #000; padding:7px;">${escapeHtml(ex.ExamDate)}</td>
+                <td style="border:1px solid #000; padding:7px;">${escapeHtml(formatIndoDayDate(ex.ExamDate))}</td>
                 <td style="border:1px solid #000; padding:7px; text-align:center;">${escapeHtml(ex.StartTime)} - ${escapeHtml(ex.EndTime)}</td>
                 <td style="border:1px solid #000; padding:7px;"><strong>${escapeHtml(ex.ExamTitle)}</strong></td>
                 <td style="border:1px solid #000; padding:7px;">${escapeHtml(ex.SubjectName || '-')}</td>
@@ -8323,29 +8499,43 @@
       const credMap = {};
       (overrideCreds || []).forEach(c => { credMap[c.StudentID] = c.Password; });
       const s = STATE.settings || {};
+      const kop1 = (document.getElementById('printCardHeaderLine1') ? document.getElementById('printCardHeaderLine1').value.trim() : '') || 'KARTU PESERTA UJIAN CBT';
+      const kop2 = (document.getElementById('printCardHeaderLine2') ? document.getElementById('printCardHeaderLine2').value.trim() : '') || (s.SCHOOL_NAME || 'SEKOLAH');
+      const kopSub = document.getElementById('printCardHeaderSub') ? document.getElementById('printCardHeaderSub').value.trim() : '';
       const defLogo = 'https:/' + '/cdn-icons-png.flaticon.com/512/3135/3135755.png';
+
       const cardsHtml = stus.map(st => {
         const noPeserta = pNumMap[st.StudentID] || st.NIS || '-';
+        const uname = st.Username || st.NIS || '-';
         const passVal = credMap[st.StudentID] || st.PlainPassword || st.NIS || '-';
+        const qrSvg = generateQrCodeSvg('CBTQR|' + uname + '|' + passVal, 82);
         return `
           <div style="border:1.5px solid #000; border-radius:8px; padding:12px; page-break-inside:avoid; background:#fff; color:#000;">
             <div style="display:flex; align-items:center; gap:10px; border-bottom:1.5px solid #000; padding-bottom:6px; margin-bottom:8px;">
-              <img src="${escapeHtml(s.SCHOOL_LOGO || defLogo)}" style="width:36px; height:36px; object-fit:contain;">
-              <div style="font-size:11px; line-height:1.3;">
-                <div style="font-weight:800; text-transform:uppercase;">KARTU PESERTA UJIAN CBT</div>
-                <div style="font-weight:700;">${escapeHtml(s.SCHOOL_NAME || 'SEKOLAH')}</div>
+              <img src="${escapeHtml(s.SCHOOL_LOGO || defLogo)}" style="width:38px; height:38px; object-fit:contain;">
+              <div style="font-size:11px; line-height:1.3; flex:1;">
+                <div style="font-weight:800; text-transform:uppercase;">${escapeHtml(kop1)}</div>
+                <div style="font-weight:700;">${escapeHtml(kop2)}</div>
+                ${kopSub ? `<div style="font-size:10px; color:#334155;">${escapeHtml(kopSub)}</div>` : ''}
               </div>
             </div>
-            <table style="width:100%; font-size:11.5px; line-height:1.5;">
-              <tr><td style="width:105px;">No. Peserta</td><td>: <strong style="font-size:12.5px;">${escapeHtml(noPeserta)}</strong></td></tr>
-              <tr><td>Nama Lengkap</td><td>: <strong>${escapeHtml(st.FullName)}</strong></td></tr>
-              <tr><td>Kelas / NIS</td><td>: ${escapeHtml(st.ClassName)} / ${escapeHtml(st.NIS)}</td></tr>
-              <tr><td>Username</td><td>: <code>${escapeHtml(st.Username || st.NIS)}</code></td></tr>
-              <tr><td>Password</td><td>: <strong><code>${escapeHtml(passVal)}</code></strong></td></tr>
-              ${urlInp ? `<tr><td>Link Ujian</td><td>: <span style="font-size:10.5px;">${escapeHtml(urlInp)}</span></td></tr>` : ''}
-            </table>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <table style="flex:1; font-size:11px; line-height:1.45;">
+                <tr><td style="width:86px;">No. Peserta</td><td>: <strong style="font-size:12px;">${escapeHtml(noPeserta)}</strong></td></tr>
+                <tr><td>Nama</td><td>: <strong>${escapeHtml(st.FullName)}</strong></td></tr>
+                <tr><td>Kelas / NIS</td><td>: ${escapeHtml(st.ClassName)} / ${escapeHtml(st.NIS)}</td></tr>
+                <tr><td>Username</td><td>: <code>${escapeHtml(uname)}</code></td></tr>
+                <tr><td>Password</td><td>: <strong><code>${escapeHtml(passVal)}</code></strong></td></tr>
+                ${urlInp ? `<tr><td>Link Ujian</td><td>: <span style="font-size:10px; word-break:break-all;">${escapeHtml(urlInp)}</span></td></tr>` : ''}
+              </table>
+              <div style="text-align:center; flex-shrink:0;">
+                ${qrSvg}
+                <div style="font-size:8.5px; color:#334155; margin-top:2px; font-weight:700;">SCAN LOGIN</div>
+              </div>
+            </div>
           </div>`;
       }).join('');
+
       showPrintPreviewArea(`<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; background:#fff; padding:12px;">${cardsHtml}</div>`);
     }
 
@@ -8596,6 +8786,349 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => { applySavedThemeAndDarkMode(); });
+
+  
+    /* ================= CBT PRO v6.0 TAMBAHAN: QR LOGIN, ZOOM SOAL, FILTER ADMIN, KOP KARTU ================= */
+    const QR_GF_EXP = new Array(512);
+    const QR_GF_LOG = new Array(256);
+    (function initQrGf() {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        QR_GF_EXP[i] = x;
+        QR_GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+    })();
+
+    function qrGfMul(a, b) {
+      if (a === 0 || b === 0) return 0;
+      return QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+    }
+
+    function qrRsEncode(data, ecLen) {
+      let gen = [1];
+      for (let i = 0; i < ecLen; i++) {
+        const next = new Array(gen.length + 1).fill(0);
+        const factor = QR_GF_EXP[i];
+        for (let j = 0; j < gen.length; j++) {
+          next[j] ^= gen[j];
+          next[j + 1] ^= qrGfMul(gen[j], factor);
+        }
+        gen = next;
+      }
+      const res = data.slice().concat(new Array(ecLen).fill(0));
+      for (let i = 0; i < data.length; i++) {
+        const coef = res[i];
+        if (coef !== 0) {
+          for (let j = 0; j < gen.length; j++) {
+            res[i + j] ^= qrGfMul(gen[j], coef);
+          }
+        }
+      }
+      return res.slice(data.length);
+    }
+
+    function generateQrCodeSvg(text, sizePx) {
+      const sz = sizePx || 96;
+      const bytes = [];
+      const s = unescape(encodeURIComponent(String(text || '')));
+      for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+
+      const specs = [
+        { ver: 1, dim: 21, cap: 17, ec: 7, align: [] },
+        { ver: 2, dim: 25, cap: 32, ec: 10, align: [6, 18] },
+        { ver: 3, dim: 29, cap: 53, ec: 15, align: [6, 22] },
+        { ver: 4, dim: 33, cap: 78, ec: 20, align: [6, 26] },
+        { ver: 5, dim: 37, cap: 106, ec: 26, align: [6, 30] }
+      ];
+      let sp = specs[specs.length - 1];
+      for (let i = 0; i < specs.length; i++) {
+        if (bytes.length <= specs[i].cap) { sp = specs[i]; break; }
+      }
+      const dataBytes = bytes.slice(0, sp.cap);
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+      };
+      pushBits(4, 4);
+      pushBits(dataBytes.length, 8);
+      dataBytes.forEach(b => pushBits(b, 8));
+      const totalDataBits = (sp.cap + 2) * 8;
+      for (let i = 0; i < 4 && bits.length < totalDataBits; i++) bits.push(0);
+      while (bits.length % 8 !== 0) bits.push(0);
+      const codewords = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+        codewords.push(b);
+      }
+      const padBytes = [0xec, 0x11];
+      let pi = 0;
+      while (codewords.length < sp.cap + 2) {
+        codewords.push(padBytes[pi % 2]);
+        pi++;
+      }
+      const ec = qrRsEncode(codewords, sp.ec);
+      const fullBits = [];
+      codewords.concat(ec).forEach(b => {
+        for (let i = 7; i >= 0; i--) fullBits.push((b >> i) & 1);
+      });
+
+      const n = sp.dim;
+      const mod = Array.from({ length: n }, () => new Array(n).fill(null));
+      const isFunc = Array.from({ length: n }, () => new Array(n).fill(false));
+      const setMod = (r, c, v, fn) => {
+        if (r < 0 || c < 0 || r >= n || c >= n) return;
+        mod[r][c] = v ? 1 : 0;
+        if (fn) isFunc[r][c] = true;
+      };
+      const drawFinder = (r0, c0) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const r = r0 + dr, c = c0 + dc;
+            if (r < 0 || c < 0 || r >= n || c >= n) continue;
+            const on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+              (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            setMod(r, c, on, true);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, n - 7);
+      drawFinder(n - 7, 0);
+      for (let i = 8; i < n - 8; i++) {
+        setMod(6, i, i % 2 === 0, true);
+        setMod(i, 6, i % 2 === 0, true);
+      }
+      if (sp.align.length >= 2) {
+        const ar = sp.align[1], ac = sp.align[1];
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const on = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+            setMod(ar + dr, ac + dc, on, true);
+          }
+        }
+      }
+      for (let i = 0; i < 9; i++) {
+        if (!isFunc[8][i]) setMod(8, i, 0, true);
+        if (!isFunc[i][8]) setMod(i, 8, 0, true);
+      }
+      for (let i = 0; i < 8; i++) {
+        setMod(8, n - 1 - i, 0, true);
+        setMod(n - 1 - i, 8, 0, true);
+      }
+      setMod(n - 8, 8, 1, true);
+
+      let bitIdx = 0;
+      let up = true;
+      for (let col = n - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < n; step++) {
+          const r = up ? (n - 1 - step) : step;
+          for (let dc = 0; dc < 2; dc++) {
+            const c = col - dc;
+            if (!isFunc[r][c]) {
+              const bit = bitIdx < fullBits.length ? fullBits[bitIdx++] : 0;
+              const masked = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
+              mod[r][c] = masked;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      const fmtBits = 0x77c4;
+      for (let i = 0; i < 15; i++) {
+        const v = (fmtBits >> (14 - i)) & 1;
+        if (i < 6) mod[8][i] = v;
+        else if (i === 6) mod[8][7] = v;
+        else if (i === 7) mod[8][8] = v;
+        else if (i === 8) mod[7][8] = v;
+        else mod[14 - i][8] = v;
+        if (i < 8) mod[n - 1 - i][8] = v;
+        else mod[8][n - 15 + i] = v;
+      }
+
+      const quiet = 2;
+      const total = n + quiet * 2;
+      let rects = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (mod[r][c] === 1) {
+            rects += '<rect x="' + (c + quiet) + '" y="' + (r + quiet) + '" width="1" height="1" fill="#000"/>';
+          }
+        }
+      }
+      return '<svg xmlns="http:/' + '/www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total + '" width="' + sz + '" height="' + sz + '" style="display:block; background:#fff; border:1px solid #cbd5e1; border-radius:4px;">' + rects + '</svg>';
+    }
+
+    /* --- SCANNER QR CODE LOGIN SISWA --- */
+    window._qrLoginStream = null;
+    window._qrLoginTimer = null;
+
+    function stopQrLoginScanner() {
+      if (window._qrLoginTimer) { clearInterval(window._qrLoginTimer); window._qrLoginTimer = null; }
+      if (window._qrLoginStream) {
+        window._qrLoginStream.getTracks().forEach(t => t.stop());
+        window._qrLoginStream = null;
+      }
+    }
+
+    function applyScannedQrPayload(rawText) {
+      const txt = String(rawText || '').trim();
+      if (!txt) return false;
+      let u = '', p = '';
+      if (txt.indexOf('CBTQR|') === 0) {
+        const parts = txt.split('|');
+        u = (parts[1] || '').trim();
+        p = (parts[2] || '').trim();
+      } else {
+        try {
+          const obj = JSON.parse(txt);
+          u = String(obj.u || obj.username || '').trim();
+          p = String(obj.p || obj.password || '').trim();
+        } catch (e) {}
+      }
+      if (!u || !p) {
+        showToast('QR Code tidak dikenali sebagai Kartu Peserta CBT Pro.', 'error');
+        return false;
+      }
+      stopQrLoginScanner();
+      closeUniversalModal();
+      const uEl = document.getElementById('loginUsername');
+      const pEl = document.getElementById('loginPassword');
+      if (uEl) uEl.value = u;
+      if (pEl) pEl.value = p;
+      showToast('QR Code terbaca! Memproses login untuk ' + u + '...', 'success');
+      handleLoginSubmit({ preventDefault: function() {} });
+      return true;
+    }
+
+    async function openQrLoginModal() {
+      stopQrLoginScanner();
+      const body = `
+        <div style="text-align:center;">
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">
+            Arahkan kamera ke <strong>QR Code</strong> pada Kartu Peserta Ujian Anda untuk login otomatis.
+          </p>
+          <div style="position:relative; width:100%; max-width:340px; margin:0 auto 12px; background:#0f172a; border-radius:12px; overflow:hidden; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center;">
+            <video id="qrLoginVideo" autoplay muted playsinline style="width:100%; height:100%; object-fit:cover;"></video>
+            <div id="qrLoginStatusMsg" style="position:absolute; bottom:8px; left:8px; right:8px; background:rgba(15,23,42,0.78); color:#fff; font-size:11.5px; padding:5px 8px; border-radius:6px;">
+              Menghubungkan kamera...
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              <i class="fa-solid fa-image"></i> Atau Pilih / Foto Gambar QR Code
+              <input type="file" accept=".jpg,.jpeg,.png,.webp" capture="environment" style="display:none;" onchange="handleQrLoginFileUpload(event)">
+            </label>
+          </div>
+        </div>
+      `;
+      const footer = `<button class="btn btn-outline" onclick="stopQrLoginScanner(); closeUniversalModal();">Tutup</button>`;
+      openUniversalModal('Login dengan QR Code Kartu Siswa', body, footer);
+
+      const statusEl = document.getElementById('qrLoginStatusMsg');
+      const vid = document.getElementById('qrLoginVideo');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (statusEl) statusEl.textContent = 'Kamera tidak tersedia (gunakan HTTPS atau tombol Foto QR di bawah).';
+        return;
+      }
+      if (typeof window.BarcodeDetector === 'undefined') {
+        if (statusEl) statusEl.textContent = 'Browser ini belum mendukung pemindai QR otomatis. Gunakan Chrome/Edge terbaru atau login manual.';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        window._qrLoginStream = stream;
+        if (vid) {
+          vid.srcObject = stream;
+          try { await vid.play(); } catch (e) {}
+        }
+        if (statusEl) statusEl.textContent = 'Kamera aktif — arahkan ke QR Code kartu siswa...';
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        window._qrLoginTimer = setInterval(async () => {
+          if (!vid || vid.readyState < 2) return;
+          try {
+            const codes = await detector.detect(vid);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              applyScannedQrPayload(codes[0].rawValue);
+            }
+          } catch (e) {}
+        }, 450);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Izin kamera ditolak. Izinkan kamera atau gunakan tombol Foto QR di bawah.';
+      }
+    }
+
+    async function handleQrLoginFileUpload(ev) {
+      const file = ev.target && ev.target.files ? ev.target.files[0] : null;
+      ev.target.value = '';
+      if (!file) return;
+      if (typeof window.BarcodeDetector === 'undefined') {
+        showToast('Browser ini belum mendukung pembacaan QR otomatis. Silakan gunakan Chrome/Edge terbaru.', 'warning');
+        return;
+      }
+      try {
+        const bmp = await createImageBitmap(file);
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const codes = await detector.detect(bmp);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          applyScannedQrPayload(codes[0].rawValue);
+        } else {
+          showToast('QR Code tidak terdeteksi pada gambar. Pastikan foto jelas dan tidak buram.', 'warning');
+        }
+      } catch (e) {
+        showToast('Gagal membaca gambar QR Code.', 'error');
+      }
+    }
+
+    /* --- ZOOM IN / OUT SOAL UJIAN (KHUSUSNYA MODE MOBILE) --- */
+    window._examZoomPct = parseInt(localStorage.getItem('CBT_PRO_EXAM_ZOOM') || '100', 10) || 100;
+
+    function applyExamQuestionZoom(pct) {
+      const clamped = Math.min(140, Math.max(70, pct));
+      window._examZoomPct = clamped;
+      localStorage.setItem('CBT_PRO_EXAM_ZOOM', String(clamped));
+      const stage = document.querySelector('#examRunnerView .question-stage');
+      if (stage) {
+        stage.style.fontSize = (clamped / 100) + 'em';
+      }
+      const lbl = document.getElementById('examZoomPctLabel');
+      if (lbl) lbl.textContent = clamped + '%';
+    }
+
+    function adjustExamQuestionZoom(delta) {
+      if (delta === 0) applyExamQuestionZoom(100);
+      else applyExamQuestionZoom((window._examZoomPct || 100) + delta);
+    }
+
+    function populateAdminBankAndExamFilters() {
+      const bSubj = document.getElementById('filterBankSubject');
+      if (bSubj) {
+        const prev = bSubj.value;
+        bSubj.innerHTML = '<option value="">-- Semua Mata Pelajaran --</option>' +
+          (STATE.master.subjects || []).map(s => `<option value="${s.SubjectID}">${escapeHtml(s.SubjectName)}</option>`).join('');
+        bSubj.value = prev;
+      }
+      const bGrade = document.getElementById('filterBankGrade');
+      if (bGrade) {
+        const prev = bGrade.value;
+        const grades = Array.from(new Set((STATE.master.classes || []).map(c => String(c.GradeLevel || '')).filter(Boolean))).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+        bGrade.innerHTML = '<option value="">-- Semua Tingkat Kelas --</option>' +
+          grades.map(g => `<option value="${escapeHtml(g)}">Kelas ${escapeHtml(g)}</option>`).join('');
+        bGrade.value = prev;
+      }
+      const eCls = document.getElementById('filterExamClass');
+      if (eCls) {
+        const prev = eCls.value;
+        eCls.innerHTML = '<option value="">-- Semua Kelas --</option>' +
+          (STATE.master.classes || []).map(c => `<option value="${c.ClassID}">${escapeHtml(c.ClassName)}</option>`).join('');
+        eCls.value = prev;
+      }
+    }
 
   </script>
   <div class="v60-theme-bar no-print" title="Ubah Mode Gelap/Terang & Warna Tema">
