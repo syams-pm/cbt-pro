@@ -3169,6 +3169,8 @@
       STATE.master.subjects = res.subjects || [];
       STATE.master.banks = res.banks || [];
       STATE.master.exams = res.exams || [];
+      STATE.master.rooms = res.rooms || [];
+      STATE.master.supervisors = res.supervisors || [];
 
       applySchoolBranding();
 
@@ -3239,7 +3241,7 @@
       }
       const monRm = document.getElementById('monitoringRoomSelect');
       if (monRm) {
-        const cfgRooms = parseV51Config().rooms || [];
+        const cfgRooms = (STATE.master.rooms && STATE.master.rooms.length > 0) ? STATE.master.rooms : (parseV51Config().rooms || []);
         const curMr = monRm.value;
         monRm.innerHTML = '<option value="">-- Semua Ruang --</option>' +
           cfgRooms.map(r => `<option value="${r.RoomID}">${escapeHtml(r.RoomName)}</option>`).join('');
@@ -6365,6 +6367,9 @@
       if (!STATE.session || STATE.session.Role !== 'GURU') return null;
       const uname = String(STATE.session.Username || '').toLowerCase();
       if (!uname || uname === 'admin') return null;
+      if (STATE.session.IsProctor) {
+        return { RoomID: STATE.session.RoomID || '', RoomName: STATE.session.RoomName || 'Semua Ruang' };
+      }
       const cfg = parseV51Config();
       if (cfg.proctors && cfg.proctors[uname]) return cfg.proctors[uname];
       return null;
@@ -6540,7 +6545,7 @@
       const clsFilter = document.getElementById('monitoringClassSelect') ? document.getElementById('monitoringClassSelect').value : '';
       const pInfo = getCurrentProctorInfo();
       const rmFilter = (pInfo && pInfo.RoomID) ? pInfo.RoomID : (document.getElementById('monitoringRoomSelect') ? document.getElementById('monitoringRoomSelect').value : '');
-      const cfgRooms = parseV51Config().rooms || [];
+      const cfgRooms = (STATE.master.rooms && STATE.master.rooms.length > 0) ? STATE.master.rooms : (parseV51Config().rooms || []);
       let roomAllowedClasses = null;
       let roomExcludedStudents = [];
       if (rmFilter) {
@@ -6615,10 +6620,21 @@
       `; }).join('');
     }
 
+    function parseRoomJsonObj(raw, fallbackObj) {
+      if (raw && typeof raw === 'object') return raw;
+      if (typeof raw === 'string' && raw.trim()) {
+        try {
+          const p = JSON.parse(raw);
+          if (p && typeof p === 'object') return p;
+        } catch (e) {}
+      }
+      return fallbackObj || {};
+    }
+
     function renderRoomsTable() {
       const tbody = document.getElementById('roomsTableBody');
       if (!tbody) return;
-      const rooms = parseV51Config().rooms || [];
+      const rooms = STATE.master.rooms || [];
       if (rooms.length === 0) {
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:18px;">Belum ada ruang ujian. Klik Tambah Ruang Ujian untuk membuat.</td></tr>';
         return;
@@ -6631,7 +6647,7 @@
           <tr>
             <td><strong>${escapeHtml(r.RoomName)}</strong></td>
             <td>${cNames ? `<span class="badge badge-blue">${escapeHtml(cNames)}</span>` : '<span style="color:var(--text-muted);">Semua Kelas</span>'}</td>
-            <td>${r.Capacity || 40} Peserta</td>
+            <td>${r.Capacity || 0} Peserta</td>
             <td>
               <button class="btn btn-outline btn-sm" onclick="openRoomModal('${r.RoomID}')"><i class="fa-solid fa-pen"></i></button>
               <button class="btn btn-danger btn-sm" onclick="confirmDeleteRoom('${r.RoomID}', '${escapeHtml(r.RoomName)}')"><i class="fa-solid fa-trash"></i></button>
@@ -6642,11 +6658,11 @@
     }
 
     function openRoomModal(roomId = '') {
-      const rooms = parseV51Config().rooms || [];
+      const rooms = STATE.master.rooms || [];
       const r = rooms.find(x => x.RoomID === roomId) || {};
       const selectedCls = String(r.ClassIDs || '').split(',').map(x => x.trim()).filter(Boolean);
       window._roomModalExcludedSet = new Set(String(r.ExcludedStudentIDs || '').split(',').map(x => x.trim()).filter(Boolean));
-      window._roomModalPartNumbers = (r.ParticipantNumbers && typeof r.ParticipantNumbers === 'object') ? Object.assign({}, r.ParticipantNumbers) : {};
+      window._roomModalPartNumbers = Object.assign({}, parseRoomJsonObj(r.ParticipantNumbersJSON || r.ParticipantNumbers, {}));
       const clsChecks = (STATE.master.classes || []).map(c => `
         <label style="display:inline-flex; align-items:center; gap:6px; margin-right:14px; cursor:pointer;">
           <input type="checkbox" name="rmClsChk" value="${c.ClassID}" ${selectedCls.includes(c.ClassID) ? 'checked' : ''} onchange="renderRoomParticipantStudentList()">
@@ -6668,18 +6684,18 @@
           </div>
         </div>
         <div class="form-group">
-          <label>Kelas Peserta di Ruang Ini (Kosongkan = Semua Kelas)</label>
-          <div style="padding:10px; border:1px solid var(--border); border-radius:8px;">${clsChecks || 'Belum ada data kelas'}</div>
+          <label>Kelas yang Menempati Ruang Ini (Kosongkan = Semua Kelas)</label>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:8px; max-height:140px; overflow-y:auto;">${clsChecks || 'Belum ada data kelas'}</div>
         </div>
-        <div id="roomStudentSelectorWrapper" class="form-group hidden" style="background:#f8fafc; padding:12px; border:1px solid var(--border); border-radius:8px;">
+        <div class="form-group hidden" id="roomStudentSelectorWrapper" style="background:#f8fafc; padding:12px; border:1px solid var(--border); border-radius:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <label style="margin:0; font-weight:700; color:var(--primary-dark);"><i class="fa-solid fa-users"></i> Daftar Siswa di Ruang Ini (<span id="roomStuCheckedCount">0</span> aktif)</label>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <input type="text" id="roomStuSearch" class="form-control" style="padding:4px 8px; width:160px; font-size:12px;" placeholder="Cari siswa..." oninput="renderRoomParticipantStudentList()">
-              <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllModalStudents('room', true)">Centang Semua</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllModalStudents('room', false)">Hapus Semua</button>
+            <label style="margin:0; font-weight:700; font-size:13px;">Pilih Siswa Spesifik di Ruang Ini (<span id="roomStuCheckedCount">0</span> dipilih)</label>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllModalStudents('room', true)">Pilih Semua</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllModalStudents('room', false)">Kosongkan</button>
             </div>
           </div>
+          <input type="text" id="roomStuSearch" class="form-control" style="margin-bottom:8px; font-size:12.5px;" placeholder="Cari nama atau NIS siswa..." oninput="renderRoomParticipantStudentList()">
           <div id="roomStudentChecklistBox" style="max-height:175px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:6px; font-size:12.5px;"></div>
         </div>
         <div class="form-group" style="background:#eff6ff; padding:12px; border:1px solid #bfdbfe; border-radius:8px; margin-top:10px;">
@@ -6727,76 +6743,62 @@
       if (!name) { showToast('Nama ruang wajib diisi.', 'warning'); return; }
       const cids = Array.from(document.querySelectorAll('input[name="rmClsChk"]:checked')).map(el => el.value).join(',');
       const exStu = Array.from(window._roomModalExcludedSet || []).join(',');
-      const cap = parseInt(document.getElementById('mdlRoomCap').value, 10) || 40;
-      const cfg = parseV51Config();
-      cfg.rooms = cfg.rooms || [];
-      if (roomId) {
-        cfg.rooms = cfg.rooms.map(r => r.RoomID === roomId ? Object.assign({}, r, { RoomID: roomId, RoomName: name, ClassIDs: cids, ExcludedStudentIDs: exStu, Capacity: cap, ParticipantNumbers: window._roomModalPartNumbers || {} }) : r);
-        Object.keys(cfg.proctors || {}).forEach(u => {
-          if (cfg.proctors[u].RoomID === roomId) cfg.proctors[u].RoomName = name;
-        });
-      } else {
-        cfg.rooms.push({ RoomID: 'RM-' + Date.now(), RoomName: name, ClassIDs: cids, ExcludedStudentIDs: exStu, Capacity: cap, ParticipantNumbers: window._roomModalPartNumbers || {} });
+      const cap = parseInt(document.getElementById('mdlRoomCap').value, 10) || 0;
+      const payload = {
+        RoomID: roomId,
+        RoomName: name,
+        ClassIDs: cids,
+        ExcludedStudentIDs: exStu,
+        Capacity: cap,
+        ParticipantNumbersJSON: JSON.stringify(window._roomModalPartNumbers || {})
+      };
+      const res = await callBackend('saveRoom', [STATE.token, payload], 'Menyimpan ruang ujian...');
+      if (!res || !res.success) {
+        showToast((res && res.message) ? res.message : 'Gagal menyimpan ruang ujian.', 'error');
+        return;
       }
-      await persistV51Config(cfg, 'Menyimpan ruang ujian...');
       closeUniversalModal();
-      renderRoomsTable();
-      renderSupervisorsTable();
-      populateDropdownFilters();
-      showToast('Ruang ujian berhasil disimpan!', 'success');
+      showToast(res.message || 'Ruang ujian berhasil disimpan!', 'success');
+      refreshTeacherData();
     }
 
     async function confirmDeleteRoom(roomId, name) {
       if (!confirm('Hapus ruang ujian "' + name + '"?')) return;
-      const cfg = parseV51Config();
-      cfg.rooms = (cfg.rooms || []).filter(r => r.RoomID !== roomId);
-      Object.keys(cfg.proctors || {}).forEach(u => {
-        if (cfg.proctors[u].RoomID === roomId) { cfg.proctors[u].RoomID = ''; cfg.proctors[u].RoomName = 'Semua Ruang'; }
-      });
-      await persistV51Config(cfg, 'Menghapus ruang ujian...');
-      renderRoomsTable();
-      renderSupervisorsTable();
-      populateDropdownFilters();
-      showToast('Ruang ujian berhasil dihapus.', 'success');
+      const res = await callBackend('deleteRoom', [STATE.token, roomId], 'Menghapus ruang ujian...');
+      if (res && res.success) {
+        showToast(res.message || 'Ruang ujian berhasil dihapus.', 'success');
+        refreshTeacherData();
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal menghapus ruang ujian.', 'error');
+      }
     }
 
     function renderSupervisorsTable() {
       const tbody = document.getElementById('supervisorsTableBody');
       if (!tbody) return;
-      const cfg = parseV51Config();
-      const proctorsMap = cfg.proctors || {};
-      const sups = (STATE.master.teachers || []).filter(t => {
-        const u = String(t.Username || '').toLowerCase();
-        return String(t.NIP || '').indexOf('PROCTOR:') === 0 || Boolean(proctorsMap[u]);
-      });
+      const sups = STATE.master.supervisors || [];
       if (sups.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px;">Belum ada akun Pengawas Ruang.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px;">Belum ada akun pengawas ruang. Klik Tambah Pengawas untuk membuat.</td></tr>';
         return;
       }
-      tbody.innerHTML = sups.map(s => {
-        const pMeta = proctorsMap[String(s.Username || '').toLowerCase()] || {};
-        const isFromTeacher = String(s.NIP || '').indexOf('PROCTOR:') !== 0;
-        return `
-          <tr>
-            <td><strong>${escapeHtml(s.FullName)}</strong> ${isFromTeacher ? '<span class="badge badge-gray" style="font-size:10px;">Guru</span>' : ''}</td>
-            <td><span class="badge badge-blue">${escapeHtml(s.Username)}</span></td>
-            <td><span class="badge badge-green">${escapeHtml(pMeta.RoomName || 'Semua Ruang')}</span></td>
-            <td>${escapeHtml(s.Phone || '-')}</td>
-            <td>
-              <button class="btn btn-outline btn-sm" onclick="openSupervisorModal('${s.TeacherID}')"><i class="fa-solid fa-pen"></i></button>
-              <button class="btn btn-danger btn-sm" onclick="confirmDeleteSupervisor('${s.TeacherID}', '${escapeHtml(s.Username)}', '${escapeHtml(s.FullName)}', ${isFromTeacher ? 'true' : 'false'})"><i class="fa-solid fa-trash"></i></button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      tbody.innerHTML = sups.map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.FullName)}</strong></td>
+          <td><span class="badge badge-blue">${escapeHtml(s.Username)}</span></td>
+          <td><span class="badge badge-green">${escapeHtml(s.RoomName || 'Semua Ruang')}</span></td>
+          <td>${escapeHtml(s.Phone || '-')}</td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="openSupervisorModal('${s.SupervisorID}')"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDeleteSupervisor('${s.SupervisorID}', '${escapeHtml(s.FullName)}')"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
     }
 
     function openSupervisorModal(supId = '') {
-      const s = (STATE.master.teachers || []).find(x => x.TeacherID === supId) || {};
-      const cfg = parseV51Config();
-      const pMeta = (s.Username && cfg.proctors && cfg.proctors[String(s.Username).toLowerCase()]) || {};
+      const s = (STATE.master.supervisors || []).find(x => x.SupervisorID === supId) || {};
       const rmOpts = '<option value="">-- Semua Ruang --</option>' +
-        (cfg.rooms || []).map(r => `<option value="${r.RoomID}" ${String(pMeta.RoomID) === String(r.RoomID) ? 'selected' : ''}>${escapeHtml(r.RoomName)}</option>`).join('');
+        (STATE.master.rooms || []).map(r => `<option value="${r.RoomID}" ${String(s.RoomID) === String(r.RoomID) ? 'selected' : ''}>${escapeHtml(r.RoomName)}</option>`).join('');
       const tchOpts = '<option value="">-- Pilih Nama Guru --</option>' +
         (STATE.master.teachers || []).filter(t => String(t.Username || '').toLowerCase() !== 'admin' && String(t.NIP || '').indexOf('PROCTOR:') !== 0)
           .map(t => `<option value="${t.TeacherID}">${escapeHtml(t.FullName)} (${escapeHtml(t.Username)})</option>`).join('');
@@ -6847,7 +6849,7 @@
       `;
       const footer = `
         <button class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
-        <button class="btn btn-success" onclick="submitSupervisorModal('${supId}', '${escapeHtml(s.Username || '')}')"><i class="fa-solid fa-check"></i> Simpan Pengawas</button>
+        <button class="btn btn-success" onclick="submitSupervisorModal('${supId}')"><i class="fa-solid fa-check"></i> Simpan Pengawas</button>
       `;
       openUniversalModal(supId ? 'Edit Pengawas Ruang' : 'Tambah Pengawas Ruang Baru', body, footer);
     }
@@ -6856,14 +6858,22 @@
       const modeEl = document.querySelector('input[name="supSourceMode"]:checked');
       const isTch = Boolean(modeEl && modeEl.value === 'TEACHER');
       const box = document.getElementById('mdlSupTeacherPickerBox');
+      const uEl = document.getElementById('mdlSupUser');
+      const pLbl = document.getElementById('mdlSupPassLabel');
+      const pEl = document.getElementById('mdlSupPass');
+      const warnEl = document.getElementById('mdlSupTeacherWarn');
       if (box) box.classList.toggle('hidden', !isTch);
-      const userEl = document.getElementById('mdlSupUser');
-      if (userEl) userEl.readOnly = isTch;
-      const passLbl = document.getElementById('mdlSupPassLabel');
-      if (passLbl) passLbl.textContent = isTch ? 'Password (Kosongkan agar pakai password guru)' : 'Password *';
+      if (uEl) {
+        uEl.readOnly = false;
+        uEl.style.background = '';
+        if (!isTch) { uEl.value = ''; uEl.placeholder = 'Masukkan username pengawas'; }
+      }
+      if (pLbl) pLbl.textContent = 'Password *';
+      if (pEl) { pEl.value = ''; pEl.placeholder = 'Masukkan password'; }
+      if (warnEl) warnEl.classList.toggle('hidden', !isTch);
       if (!isTch) {
-        const sel = document.getElementById('mdlSupTeacherSelect');
-        if (sel) sel.value = '';
+        if (document.getElementById('mdlSupName')) document.getElementById('mdlSupName').value = '';
+        if (document.getElementById('mdlSupPhone')) document.getElementById('mdlSupPhone').value = '';
       }
     }
 
@@ -6881,7 +6891,7 @@
       if (note) note.classList.remove('hidden');
     }
 
-    async function submitSupervisorModal(supId, oldUsername) {
+    async function submitSupervisorModal(supId) {
       const modeEl = document.querySelector('input[name="supSourceMode"]:checked');
       const isTch = Boolean(!supId && modeEl && modeEl.value === 'TEACHER');
       const name = document.getElementById('mdlSupName').value.trim();
@@ -6890,10 +6900,6 @@
       const roomId = document.getElementById('mdlSupRoom').value;
       const phone = document.getElementById('mdlSupPhone').value.trim();
       if (!name || !user) { showToast('Nama pengawas dan username wajib diisi.', 'warning'); return; }
-
-      const cfg = parseV51Config();
-      cfg.proctors = cfg.proctors || {};
-      const rmObj = (cfg.rooms || []).find(r => String(r.RoomID) === String(roomId));
 
       if (isTch) {
         const srcTchId = document.getElementById('mdlSupTeacherSelect') ? document.getElementById('mdlSupTeacherSelect').value : '';
@@ -6905,46 +6911,34 @@
         }
       }
 
-      if (!supId && !pass) { showToast('Password wajib diisi untuk pengawas baru (mode manual).', 'warning'); return; }
-      const existingRec = (STATE.master.teachers || []).find(x => x.TeacherID === supId);
-      const isExistingTeacher = existingRec && String(existingRec.NIP || '').indexOf('PROCTOR:') !== 0;
-      const res = await callBackend('saveTeacher', [STATE.token, {
-        TeacherID: supId,
+      if (!supId && !pass) { showToast('Password wajib diisi untuk pengawas baru.', 'warning'); return; }
+      const payload = {
+        SupervisorID: supId,
         FullName: name,
-        NIP: isExistingTeacher ? (existingRec.NIP || '') : ('PROCTOR:' + roomId),
+        RoomID: roomId,
         Username: user,
         Password: pass,
-        Phone: phone,
-        SubjectIDs: isExistingTeacher ? (existingRec.SubjectIDs || '') : 'ALL'
-      }], 'Menyimpan akun pengawas ruang...');
-
+        Phone: phone
+      };
+      const res = await callBackend('saveSupervisor', [STATE.token, payload], 'Menyimpan akun pengawas ruang...');
       if (!res || !res.success) {
-        showToast((res && res.message) ? res.message : 'Gagal menyimpan pengawas.', 'error');
+        showToast((res && res.message) ? res.message : 'Gagal menyimpan pengawas ruang.', 'error');
         return;
       }
-
-      if (oldUsername && oldUsername.toLowerCase() !== user.toLowerCase()) {
-        delete cfg.proctors[oldUsername.toLowerCase()];
-      }
-      cfg.proctors[user.toLowerCase()] = { RoomID: roomId, RoomName: rmObj ? rmObj.RoomName : 'Semua Ruang', isTeacher: Boolean(isExistingTeacher) };
-      await persistV51Config(cfg, null);
-
       closeUniversalModal();
-      showToast('Akun Pengawas Ruang berhasil disimpan!', 'success');
+      showToast(res.message || 'Pengawas ruang berhasil disimpan!', 'success');
       refreshTeacherData();
     }
 
-    async function confirmDeleteSupervisor(supId, username, name, isFromTeacher) {
-      if (!confirm('Hapus "' + name + '" dari daftar pengawas ruang?')) return;
-      if (!isFromTeacher) {
-        const res = await callBackend('deleteTeacher', [STATE.token, supId], 'Menghapus pengawas ruang...');
-        if (!res || !res.success) return;
+    async function confirmDeleteSupervisor(supId, name) {
+      if (!confirm('Hapus akun pengawas ruang "' + name + '"?')) return;
+      const res = await callBackend('deleteSupervisor', [STATE.token, supId], 'Menghapus pengawas ruang...');
+      if (res && res.success) {
+        showToast(res.message || 'Pengawas ruang berhasil dihapus.', 'success');
+        refreshTeacherData();
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal menghapus pengawas ruang.', 'error');
       }
-      const cfg = parseV51Config();
-      if (cfg.proctors && username) delete cfg.proctors[username.toLowerCase()];
-      await persistV51Config(cfg, isFromTeacher ? 'Menghapus penugasan pengawas...' : null);
-      showToast('Pengawas ruang berhasil dihapus.', 'success');
-      refreshTeacherData();
     }
 
     async function exportQuestionsToWord() {
@@ -7150,7 +7144,7 @@
 
         const tableOrder = [
           'settings', 'users', 'teachers', 'subjects', 'classes', 'students',
-          'question_banks', 'questions', 'question_options', 'exams',
+          'rooms', 'supervisors', 'question_banks', 'questions', 'question_options', 'exams',
           'exam_questions', 'exam_participants', 'answers', 'results', 'cheat_logs'
         ];
 
@@ -8217,15 +8211,14 @@
     }
 
     function getGasRoomsList() {
-      return (typeof parseV51Config === 'function' ? (parseV51Config().rooms || []) : []);
+      return (STATE.master.rooms && STATE.master.rooms.length > 0) ? STATE.master.rooms : [];
     }
 
     function getStudentParticipantNumberMap() {
       const map = {};
       getGasRoomsList().forEach(rm => {
-        if (rm && rm.ParticipantNumbers && typeof rm.ParticipantNumbers === 'object') {
-          Object.keys(rm.ParticipantNumbers).forEach(sid => { map[sid] = rm.ParticipantNumbers[sid]; });
-        }
+        const pObj = parseRoomJsonObj(rm ? (rm.ParticipantNumbersJSON || rm.ParticipantNumbers) : null, {});
+        Object.keys(pObj).forEach(sid => { map[sid] = pObj[sid]; });
       });
       return map;
     }
@@ -8234,7 +8227,7 @@
       if (!roomObj) return [];
       const cids = String(roomObj.ClassIDs || '').split(',').map(s => s.trim()).filter(Boolean);
       const excl = new Set(String(roomObj.ExcludedStudentIDs || '').split(',').map(s => s.trim()).filter(Boolean));
-      const pMap = (roomObj.ParticipantNumbers && typeof roomObj.ParticipantNumbers === 'object') ? roomObj.ParticipantNumbers : {};
+      const pMap = parseRoomJsonObj(roomObj.ParticipantNumbersJSON || roomObj.ParticipantNumbers, {});
       return (STATE.master.students || []).filter(s => {
         if (cids.length > 0 && !cids.includes(String(s.ClassID))) return false;
         return !excl.has(String(s.StudentID));
@@ -8359,7 +8352,8 @@
       const neededRows = Math.max(1, Math.ceil(students.length / cols));
       const rowEl = document.getElementById('printSeatRows');
       if (rowEl && students.length > 0) rowEl.value = neededRows;
-      const saved = (rm && rm.SeatLayout && Array.isArray(rm.SeatLayout.order)) ? rm.SeatLayout : null;
+      const seatObj = parseRoomJsonObj(rm ? (rm.SeatLayoutJSON || rm.SeatLayout) : null, null);
+      const saved = (seatObj && Array.isArray(seatObj.order)) ? seatObj : null;
       if (saved && saved.order.length > 0) {
         if (saved.cols && document.getElementById('printSeatCols')) document.getElementById('printSeatCols').value = saved.cols;
         if (saved.rows && document.getElementById('printSeatRows')) document.getElementById('printSeatRows').value = saved.rows;
@@ -8430,10 +8424,14 @@
       const cols = Math.max(1, parseInt(document.getElementById('printSeatCols').value, 10) || 4);
       const rows = Math.max(1, parseInt(document.getElementById('printSeatRows').value, 10) || 5);
       const order = (window._seatPlanOrder || []).map(s => s ? s.StudentID : null);
-      const cfg = parseV51Config();
-      cfg.rooms = (cfg.rooms || []).map(r => r.RoomID === rid ? Object.assign({}, r, { SeatLayout: { cols: cols, rows: rows, order: order } }) : r);
-      await persistV51Config(cfg, 'Menyimpan denah ruang...');
-      showToast('Denah tempat duduk ruang berhasil disimpan!', 'success');
+      const layoutStr = JSON.stringify({ cols: cols, rows: rows, order: order });
+      const res = await callBackend('saveRoomSeatLayout', [STATE.token, { RoomID: rid, SeatLayoutJSON: layoutStr }], 'Menyimpan denah ruang...');
+      if (res && res.success) {
+        STATE.master.rooms = (STATE.master.rooms || []).map(r => r.RoomID === rid ? Object.assign({}, r, { SeatLayoutJSON: layoutStr }) : r);
+        showToast(res.message || 'Denah tempat duduk ruang berhasil disimpan!', 'success');
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal menyimpan denah ruang.', 'error');
+      }
     }
 
     function previewPrintRoomSeatPlan() {
