@@ -1271,7 +1271,7 @@
           </div>
 
           <div class="card">
-            <form id="schoolSettingsForm" onsubmit="handleSaveSchoolSettings(event)" novalidate>
+            <form id="schoolSettingsForm" onsubmit="handleSaveSchoolSettings(event)">
               <div class="settings-group-box">
                 <div class="settings-group-title"><i class="fa-solid fa-school"></i> 1. Identitas Sekolah &amp; Logo</div>
                 <div class="form-grid">
@@ -1301,20 +1301,19 @@
                 <div class="settings-group-title"><i class="fa-solid fa-right-to-bracket"></i> 3. Halaman Login &amp; Keamanan Admin</div>
                 <div class="form-grid">
                   <div class="form-group">
-                    <label>Kode Pemulihan Lupa Password Admin (Opsional saat edit)</label>
-                    <input type="text" id="setAdminRecoveryCode" class="form-control" placeholder="Kosongkan jika tidak ingin mengubah (Contoh: CBTPRO-2026-AMAN)">
-                    <small style="color:var(--text-muted);">Isi jika ingin mengatur atau mengganti kode keamanan reset password Admin.</small>
+                    <label>Kode Pemulihan Lupa Password Admin *</label>
+                    <input type="text" id="setAdminRecoveryCode" class="form-control" placeholder="Wajib diisi (Contoh: CBTPRO-2026-AMAN)" required>
+                    <small style="color:var(--text-muted);">Wajib diisi sebagai kode keamanan untuk reset password Admin jika lupa.</small>
                   </div>
                   <div class="form-group"><label>Gambar Sisi Kiri Halaman Login (URL / Kosongkan = Default)</label><input type="text" id="setLoginBannerUrl" class="form-control" placeholder="Kosongkan untuk ilustrasi ujian bawaan"></div>
                   <div class="form-group"><label>Atau Unggah Gambar Halaman Login (PNG/JPG)</label><input type="file" id="setLoginBannerFile" class="form-control" accept=".png,.jpg,.jpeg,.webp"></div>
                 </div>
               </div>
 
-              <div style="margin-top:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                <button type="submit" class="btn btn-primary" id="btnSaveSchoolSettings">
+              <div style="margin-top:16px;">
+                <button type="submit" class="btn btn-primary">
                   <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Umum
                 </button>
-                <span id="settingsSaveStatus" style="font-size:13px; font-weight:600; display:none;"></span>
               </div>
             </form>
           </div>
@@ -2630,16 +2629,13 @@
 
     async function callSupabaseRpc(action, args = []) {
       const cfg = getSupabaseConfig();
-      const headers = {
-        'Content-Type': 'application/json',
-        'apikey': cfg.key
-      };
-      if (cfg.key.startsWith('eyJ')) {
-        headers['Authorization'] = `Bearer ${cfg.key}`;
-      }
       const resp = await fetch(`${cfg.url}/rest/v1/rpc/cbt_api`, {
         method: 'POST',
-        headers,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': cfg.key,
+          'Authorization': `Bearer ${cfg.key}`
+        },
         body: JSON.stringify({ p_action: action, p_args: args || [] })
       });
       if (!resp.ok) {
@@ -2651,24 +2647,19 @@
 
     async function uploadBinaryToSupabase(uint8Arr, mimeType = 'image/png', prefix = 'img_') {
       const cfg = getSupabaseConfig();
-      const ext = /png/i.test(mimeType) ? 'png' : (/gif/i.test(mimeType) ? 'gif' : (/webp/i.test(mimeType) ? 'webp' : (/svg/i.test(mimeType) ? 'svg' : 'jpg')));
+      const ext = /png/i.test(mimeType) ? 'png' : (/gif/i.test(mimeType) ? 'gif' : (/webp/i.test(mimeType) ? 'webp' : 'jpg'));
       const fname = `${prefix}${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
-      const headers = {
-        'apikey': cfg.key,
-        'Content-Type': mimeType || 'image/png'
-      };
-      if (cfg.key.startsWith('eyJ')) {
-        headers['Authorization'] = `Bearer ${cfg.key}`;
-      }
       const resp = await fetch(`${cfg.url}/storage/v1/object/${cfg.bucket}/${fname}`, {
         method: 'POST',
-        headers,
+        headers: {
+          'apikey': cfg.key,
+          'Authorization': `Bearer ${cfg.key}`,
+          'Content-Type': mimeType || 'image/png',
+          'x-upsert': 'true'
+        },
         body: new Blob([uint8Arr], { type: mimeType || 'image/png' })
       });
-      if (!resp.ok) {
-        const errTxt = await resp.text().catch(() => '');
-        throw new Error(`Gagal mengunggah gambar ke Supabase Storage (cbt-assets, HTTP ${resp.status}): ${errTxt.substring(0, 180)}`);
-      }
+      if (!resp.ok) throw new Error('Gagal mengunggah gambar ke Supabase Storage (cbt-assets).');
       return `${cfg.url}/storage/v1/object/public/${cfg.bucket}/${fname}`;
     }
 
@@ -3280,35 +3271,13 @@
     }
 
     /* ================= PENGATURAN IDENTITAS SEKOLAH ================= */
-    function setSettingsSaveStatus(msg, kind = 'info') {
-      const el = document.getElementById('settingsSaveStatus');
-      if (!el) return;
-      if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
-      el.style.display = 'inline-flex';
-      el.style.alignItems = 'center';
-      el.style.gap = '6px';
-      el.style.color = kind === 'error' ? 'var(--danger)' : (kind === 'success' ? 'var(--success)' : 'var(--text-muted)');
-      el.textContent = msg;
-    }
-
     async function handleSaveSchoolSettings(e) {
       e.preventDefault();
-      setSettingsSaveStatus('', 'info');
-      const schoolName = document.getElementById('setSchoolName').value.trim();
-      const academicYear = document.getElementById('setAcademicYear').value.trim();
-      const principalName = document.getElementById('setPrincipalName').value.trim();
-      if (!schoolName || !academicYear || !principalName) {
-        const msg = 'Nama Sekolah, Tahun Pelajaran, dan Nama Kepala Sekolah wajib diisi.';
-        setSettingsSaveStatus(msg, 'error');
-        showToast(msg, 'warning');
-        return;
-      }
-
       const payload = {
-        SCHOOL_NAME: schoolName,
-        ACADEMIC_YEAR: academicYear,
+        SCHOOL_NAME: document.getElementById('setSchoolName').value.trim(),
+        ACADEMIC_YEAR: document.getElementById('setAcademicYear').value.trim(),
         SEMESTER: document.getElementById('setSemester').value,
-        PRINCIPAL_NAME: principalName,
+        PRINCIPAL_NAME: document.getElementById('setPrincipalName').value.trim(),
         PRINCIPAL_NIP: document.getElementById('setPrincipalNip').value.trim(),
         SCHOOL_LOGO: document.getElementById('setSchoolLogoUrl').value.trim(),
         SCHOOL_ADDRESS: document.getElementById('setSchoolAddress').value.trim(),
@@ -3320,49 +3289,31 @@
         LOGIN_BANNER_IMAGE: document.getElementById('setLoginBannerUrl') ? document.getElementById('setLoginBannerUrl').value.trim() : ''
       };
 
-      const btn = document.getElementById('btnSaveSchoolSettings');
-      if (btn) btn.disabled = true;
-      setSettingsSaveStatus('Mengunggah & menyimpan ke database...', 'info');
-      try {
-        const fileInput = document.getElementById('setLogoFileInput');
-        if (fileInput && fileInput.files && fileInput.files[0]) {
-          const fileData = await readFileAsBase64(fileInput.files[0]);
-          payload.logoBase64 = fileData.base64;
-          payload.logoMimeType = fileData.mimeType;
-        }
-        const lbFileInput = document.getElementById('setLoginBannerFile');
-        if (lbFileInput && lbFileInput.files && lbFileInput.files[0]) {
-          const lbData = await readFileAsBase64(lbFileInput.files[0]);
-          payload.LOGIN_BANNER_IMAGE = await uploadBase64ToSupabase(lbData.base64, lbData.mimeType || 'image/png', 'login_banner_');
-        }
-        const lhFileInput = document.getElementById('setLetterheadFileInput');
-        if (lhFileInput && lhFileInput.files && lhFileInput.files[0]) {
-          const lhData = await readFileAsBase64(lhFileInput.files[0]);
-          payload.letterheadBase64 = lhData.base64;
-          payload.letterheadMimeType = lhData.mimeType;
-        }
+      const fileInput = document.getElementById('setLogoFileInput');
+      if (fileInput.files && fileInput.files[0]) {
+        const fileData = await readFileAsBase64(fileInput.files[0]);
+        payload.logoBase64 = fileData.base64;
+        payload.logoMimeType = fileData.mimeType;
+      }
+      const lbFileInput = document.getElementById('setLoginBannerFile');
+      if (lbFileInput && lbFileInput.files && lbFileInput.files[0]) {
+        payload.LOGIN_BANNER_IMAGE = await uploadImageToSupabaseStorage(lbFileInput.files[0], 'login_banner_');
+      }
+      const lhFileInput = document.getElementById('setLetterheadFileInput');
+      if (lhFileInput && lhFileInput.files && lhFileInput.files[0]) {
+        const lhData = await readFileAsBase64(lhFileInput.files[0]);
+        payload.letterheadBase64 = lhData.base64;
+        payload.letterheadMimeType = lhData.mimeType;
+      }
 
-        const res = await callBackend('saveSchoolSettings', [STATE.token, payload], 'Menyimpan identitas sekolah...');
-        if (res && res.success) {
-          STATE.settings = res.settings || STATE.settings;
-          applySchoolBranding();
-          if (fileInput) fileInput.value = '';
-          if (lbFileInput) lbFileInput.value = '';
-          if (lhFileInput) lhFileInput.value = '';
-          const okMsg = res.message || 'Pengaturan berhasil disimpan ke database.';
-          setSettingsSaveStatus(okMsg, 'success');
-          showToast(okMsg, 'success');
-        } else {
-          const errMsg = (res && res.message) ? res.message : 'Gagal menyimpan pengaturan ke database.';
-          setSettingsSaveStatus(errMsg, 'error');
-          showToast(errMsg, 'error');
-        }
-      } catch (err) {
-        const errMsg = (err && err.message) ? err.message : String(err);
-        setSettingsSaveStatus('Gagal: ' + errMsg, 'error');
-        showToast('Gagal menyimpan pengaturan: ' + errMsg, 'error');
-      } finally {
-        if (btn) btn.disabled = false;
+      const res = await callBackend('saveSchoolSettings', [STATE.token, payload], 'Menyimpan identitas sekolah...');
+      if (res.success) {
+        STATE.settings = res.settings;
+        applySchoolBranding();
+        fileInput.value = '';
+        showToast(res.message, 'success');
+      } else {
+        showToast(res.message, 'error');
       }
     }
 
@@ -8353,10 +8304,11 @@
         .sort((a, b) => String(a.ExamDate || '').localeCompare(String(b.ExamDate || '')) || String(a.StartTime || '').localeCompare(String(b.StartTime || '')));
       const includeSign = document.getElementById('printIncludePrincipalSign') ? document.getElementById('printIncludePrincipalSign').checked : true;
       const s = STATE.settings || {};
+      const cleanCity = (typeof getCleanSchoolCity === 'function' ? getCleanSchoolCity() : String(s.SCHOOL_CITY || '').split('||V51:')[0]).trim();
       const signHtml = includeSign ? `
-        <div style="display:flex; justify-content:flex-end; margin-top:32px; font-size:13px;">
+        <div style="display:flex; justify-content:flex-end; margin-top:32px; font-size:13px; page-break-inside:avoid;">
           <div style="text-align:center; min-width:220px;">
-            <div>${escapeHtml(s.SCHOOL_CITY || '')}${s.SCHOOL_CITY ? ', ' : ''}${new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })}</div>
+            <div>${escapeHtml(cleanCity)}${cleanCity ? ', ' : ''}${new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })}</div>
             <div>Kepala Sekolah,</div><div style="height:64px;"></div>
             <div style="font-weight:700; text-decoration:underline;">${escapeHtml(s.PRINCIPAL_NAME || '-')}</div>
             <div>NIP. ${escapeHtml(s.PRINCIPAL_NIP || '-')}</div>
