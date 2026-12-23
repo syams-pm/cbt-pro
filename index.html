@@ -2659,7 +2659,11 @@
         },
         body: new Blob([uint8Arr], { type: mimeType || 'image/png' })
       });
-      if (!resp.ok) throw new Error('Gagal mengunggah gambar ke Supabase Storage (cbt-assets).');
+      if (!resp.ok) {
+        let detail = '';
+        try { detail = (await resp.text()).substring(0, 160); } catch (e) {}
+        throw new Error('Gagal mengunggah gambar ke Supabase Storage (cbt-assets) [HTTP ' + resp.status + ']' + (detail ? ': ' + detail : '.'));
+      }
       return `${cfg.url}/storage/v1/object/public/${cfg.bucket}/${fname}`;
     }
 
@@ -2933,6 +2937,10 @@
           if (args[1].letterheadBase64) {
             args[1].SCHOOL_LETTERHEAD_IMAGE = await uploadBase64ToSupabase(args[1].letterheadBase64, args[1].letterheadMimeType || 'image/png', 'school_kop_');
             delete args[1].letterheadBase64; delete args[1].letterheadMimeType;
+          }
+          if (args[1].loginBannerBase64) {
+            args[1].LOGIN_BANNER_IMAGE = await uploadBase64ToSupabase(args[1].loginBannerBase64, args[1].loginBannerMimeType || 'image/png', 'login_banner_');
+            delete args[1].loginBannerBase64; delete args[1].loginBannerMimeType;
           }
         }
         if (funcName === 'saveQuestionItem' && args[1]) {
@@ -3297,7 +3305,9 @@
       }
       const lbFileInput = document.getElementById('setLoginBannerFile');
       if (lbFileInput && lbFileInput.files && lbFileInput.files[0]) {
-        payload.LOGIN_BANNER_IMAGE = await uploadImageToSupabaseStorage(lbFileInput.files[0], 'login_banner_');
+        const lbData = await readFileAsBase64(lbFileInput.files[0]);
+        payload.loginBannerBase64 = lbData.base64;
+        payload.loginBannerMimeType = lbData.mimeType;
       }
       const lhFileInput = document.getElementById('setLetterheadFileInput');
       if (lhFileInput && lhFileInput.files && lhFileInput.files[0]) {
@@ -3310,7 +3320,9 @@
       if (res.success) {
         STATE.settings = res.settings;
         applySchoolBranding();
-        fileInput.value = '';
+        if (fileInput) fileInput.value = '';
+        if (lhFileInput) lhFileInput.value = '';
+        if (lbFileInput) lbFileInput.value = '';
         showToast(res.message, 'success');
       } else {
         showToast(res.message, 'error');
